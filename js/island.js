@@ -1,5 +1,5 @@
 /* The place you live: island, house outside, room inside, light, collision and picking. */
-const RX = 5, RZ = 4; // room half-size in tiles
+let RX = 5, RZ = 4; // room half-size in tiles; the throne hall is larger
 const HOUSE = { x: -3, z: -8, w: 6, d: 5 }, HUT = { x: -12, z: -1, w: 3, d: 2 }, PAD = { x: 7, z: 5, w: 2, d: 2 }, STALL = { x: 5, z: -4, w: 2, d: 1 };
 const edgeR = a => 15.6 * (1 + .035 * Math.sin(3 * a + 1) + .025 * Math.sin(5 * a));
 const shore = (x, z) => Math.hypot(x, z) - edgeR(Math.atan2(z, x));
@@ -24,9 +24,9 @@ const glowMat = bendify(new THREE.MeshBasicMaterial({ map: glowTex, transparent:
 function glowDisc(size) { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size, 8, 8).rotateX(-Math.PI / 2), glowMat); m.position.y = .07; m.frustumCulled = false; m.renderOrder = 3; m.userData.lamp = size; return m; }
 
 const World = {
-  scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(34, 1, .5, 220), yard: new THREE.Group(), room: new THREE.Group(), village: new THREE.Group(), area: 'yard', focus: new THREE.Vector3(0, 0, 2), zoom: 1, tilt: .38, hour: 12,
+  scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(34, 1, .5, 220), yard: new THREE.Group(), room: new THREE.Group(), village: new THREE.Group(), king: new THREE.Group(), area: 'yard', focus: new THREE.Vector3(0, 0, 2), zoom: 1, tilt: .38, hour: 12,
   init(house) {
-    const S = this.scene; S.add(this.yard, this.room, this.village); this.village.visible = false; this.room.visible = false; S.fog = new THREE.Fog('#bfe9f5', 40, 95);
+    const S = this.scene; S.add(this.yard, this.room, this.village, this.king); this.village.visible = this.king.visible = false; this.room.visible = false; S.fog = new THREE.Fog('#bfe9f5', 40, 95);
     this.hemi = new THREE.HemisphereLight('#dff3ff', '#a8b878', 1.5); this.sun = new THREE.DirectionalLight('#fff1d0', 3); S.add(this.hemi, this.sun, this.sun.target);
     const sh = this.sun.shadow; this.sun.castShadow = true; sh.mapSize.set(Gfx.q.shadow, Gfx.q.shadow); sh.camera.near = 1; sh.camera.far = 90; Object.assign(sh.camera, { left: -19, right: 19, top: 19, bottom: -19 }); sh.bias = -.0006; sh.normalBias = .04; sh.radius = 2.4;
     Sky.init(S);
@@ -102,16 +102,17 @@ const World = {
     const k = new Kit(), T = '#fff6e4', E = '#8a5a3e'; k.box(RX * 2, .26, .1, T, 0, 0, -RZ + .05, { r: .03 }); for (const s of [-1, 1]) { k.box(.1, .26, RZ * 2, T, s * (RX - .05), 0, 0, { r: .03 }); k.box(.34, H + .16, RZ * 2 + .34, E, s * (RX + .18), -.12, -.1, { r: .06 }); k.box(.38, .16, RZ * 2 + .4, T, s * (RX + .18), H, -.1, { r: .06 }); }
     k.box(RX * 2 + .7, H + .16, .34, E, 0, -.12, -RZ - .18, { r: .06 }); k.box(RX * 2 + .74, .16, .38, T, 0, H, -RZ - .18, { r: .06 }); k.box(RX * 2 + .7, .4, RZ * 2 + .5, E, 0, -.45, .02); k.box(RX * 2, .1, .1, T, 0, H - .3, -RZ + .05, { r: .03 });
     k.box(2, .05, .9, '#2fb5a3', 0, 0, RZ - .5, { r: .02 }); k.box(1.7, .056, .62, '#8fdccf', 0, 0, RZ - .5, { r: .02 }); k.box(2.4, .16, .5, '#e9d5b4', 0, -.2, RZ + .42);
-    const m = k.mesh(MAT, false); R.add(m); this.setPattern(h);
+    const m = k.mesh(MAT, false); R.add(m); this.roomParts = [...R.children]; this.setPattern(h);
   },
   setPattern(h) { const s = (m, p, x, y, c) => { m.map?.dispose(); m.map = patTex(p, c, x, y); m.needsUpdate = true; }; s(this.paperM, h.paperP, 7, 2.3, '#e2dcd6'); s(this.floorM, h.floorP, 5, 4, '#dccbbb'); },
   light(hour) { Sky.light(hour, this.area === 'room'); },
   camera(dt, target, snap) {
     const inn = this.area === 'room', c = this.cam, port = c.aspect < 1, F = this.focus; F.lerp(target, snap ? 1 : 1 - Math.exp(-dt * 5)); U.uFocus.value.copy(F); U.uBend.value = inn ? 0 : 1 / 150; U.uFocus.value.y = 0;
-    if (inn) { const d = (port ? 26 : 16.4) * this.zoom; c.position.set(F.x * (port ? .75 : .35), d * .66 + .6, d * .74 + F.z * .2); c.lookAt(F.x * (port ? .75 : .35), port ? .2 : .55, -.5 + F.z * .2); }
+    if (inn && King.big) { const d = (port ? 25 : 18.5) * this.zoom; c.position.set(F.x * .8, d * .6 + .6, d * .76 + F.z * .75); c.lookAt(F.x * .8, 1.1, -.6 + F.z * .75); }
+    else if (inn) { const d = (port ? 26 : 16.4) * this.zoom; c.position.set(F.x * (port ? .75 : .35), d * .66 + .6, d * .74 + F.z * .2); c.lookAt(F.x * (port ? .75 : .35), port ? .2 : .55, -.5 + F.z * .2); }
     else { const d = (port ? 24 : 21) * this.zoom; const e = clamp(this.tilt, 0, 1), p = mix(.40, .74, e); c.position.set(F.x, F.y + d * p, F.z + d * (.94 - .22 * e)); c.lookAt(F.x, F.y + mix(port ? 1.4 : 1.9, .7, e), F.z - (port ? 0 : .6)); }
     Sky.dome.position.copy(c.position); Sky.U.uDip.value = Math.min(.9, Math.sqrt(Math.max(0, c.position.y) * U.uBend.value * 4) / Math.hypot(1, Math.sqrt(Math.max(0, c.position.y) * U.uBend.value * 4))); c.updateMatrixWorld();
-    const sc = this.sun.shadow.camera, half = inn ? 9 : 19; if (sc.right !== half) { Object.assign(sc, { left: -half, right: half, top: half, bottom: -half }); sc.updateProjectionMatrix(); }
+    const sc = this.sun.shadow.camera, half = inn ? King.big ? 14 : 9 : 19; if (sc.right !== half) { Object.assign(sc, { left: -half, right: half, top: half, bottom: -half }); sc.updateProjectionMatrix(); }
     const sx = Math.round((inn ? 0 : F.x) * 2) / 2, sz = Math.round((inn ? 0 : F.z - 2) * 2) / 2; this.sun.target.position.set(sx, 0, sz); inn ? this.sun.position.set(sx - 6, 13, sz + 14) : this.sun.position.set(sx, 0, sz).addScaledVector(Sky.dir || _up, 45); this.sun.target.updateMatrixWorld();
   },
   bendDrop(x, z) { const f = U.uFocus.value; return U.uBend.value * ((x - f.x) ** 2 + (z - f.z) ** 2); },

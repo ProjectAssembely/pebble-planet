@@ -62,16 +62,16 @@ const Heist = {
     if (r.a === 'f') { const i = o.items.find(i => i.k === r.q && i.a === r.r && i.x === r.x && i.z === r.z && i.ok); if (i && !(place?.moving === i)) { if (seen) { if (sel === i) select(null); removeItem(i); } else o.items = o.items.filter(q => q !== i); undo = () => { const q = own(); if (S === q && canPlace(i.k, i.a, i.x, i.z, i.r)) { S.items.push(i); reindex(); show(i); } else (q.loot ||= {})[i.k] = (q.loot[i.k] || 0) + 1; }; } }
     if (r.a === 'm') { c = Math.min(r.q, tillOf(o)); if (c > 0) { o.coins -= c; if (!seen) S.coins = o.coins; undo = () => { own().coins += c; if (S !== own()) S.coins = own().coins; }; } }
     if (!undo) return save(); T[r.a] = (T[r.a] || 0) + 1; name = cleanName(name) || 'Somebody'; hud(); drawer();
-    if (peer && n - r.t < 25000) { const L = this.live.get(peer) || []; L.push({ i: r.i, undo }); this.live.set(peer, L); Sound.play('no'); toast(name + ' just stole ' + (r.a === 'm' ? c + ' coins from your till!' : 'your ' + w + '!') + (visit || inSpace || World.area === 'village' ? '' : ' Get close to catch them.')); } else (o.news ||= []).push({ n: name, w, c });
+    if (peer && n - r.t < 25000) { const L = this.live.get(peer) || []; L.push({ i: r.i, undo }); this.live.set(peer, L); Sound.play('no'); toast(name + ' just stole ' + (r.a === 'm' ? c + ' coins from your till!' : 'your ' + w + '!') + (visit || inSpace || abroad() ? '' : ' Get close to catch them.')); } else (o.news ||= []).push({ n: name, w, c });
     save(); Net.publish(); this.docT = Math.min(this.docT, performance.now() - 26000);
   },
   /* Pip tells you what went missing while you were out */
   report() {
-    const L = own().news; if (!L?.length || visit || inSpace || busy || talk.on || !S.met || place || World.area === 'village' || Library.up() || !$('#ask').hidden) return; const by = {}; for (const q of L) { const e = (by[q.n] ||= {}); e[q.w] = (e[q.w] || 0) + q.c; }
+    const L = own().news; if (!L?.length || visit || inSpace || busy || talk.on || !S.met || place || abroad() || Library.up() || !$('#ask').hidden) return; const by = {}; for (const q of L) { const e = (by[q.n] ||= {}); e[q.w] = (e[q.w] || 0) + q.c; }
     const say = ([n, e]) => { const w = Object.entries(e).map(([k, c]) => k === 'coins' ? c + ' coins' : c > 1 ? k + ' × ' + c : k); return n + ' took: ' + w.join(', ') + '.'; }, A = Object.entries(by); own().news = []; save(); speak(['Bad news, I’m afraid. We had thieves while you were out.', ...A.slice(0, 3).map(say), ...(A.length > 3 ? ['And a few others had a go, too.'] : []), 'If you see one on our planet, get right up close and catch them. They have to give it all back.']);
   },
   /* a thief within reach on your own planet */
-  suspect() { if (visit || World.area === 'village') return null; const m = me.g.position; for (const [k, a] of Net.avs) if (this.live.get(k)?.length && a.a === World.area && Math.hypot(a.P.g.position.x - m.x, a.P.g.position.z - m.z) < 2) return { t: 'Catch ' + (Net.friends.get(k)?.name || 'the thief') + '!', go: () => this.nab(k) }; return null; },
+  suspect() { if (visit || abroad()) return null; const m = me.g.position; for (const [k, a] of Net.avs) if (this.live.get(k)?.length && a.a === World.area && Math.hypot(a.P.g.position.x - m.x, a.P.g.position.z - m.z) < 2) return { t: 'Catch ' + (Net.friends.get(k)?.name || 'the thief') + '!', go: () => this.nab(k) }; return null; },
   nab(k) { const L = this.live.get(k); if (!L?.length) return; this.live.delete(k); for (const q of L) q.undo(); const a = Net.avs.get(k); if (a) { faceTo(me, a.P.g.position.x, a.P.g.position.z); a.P.hop = 1; } this.g = { p: k, i: L.map(q => q.i).slice(-20) }; act(me, 'wave'); setTimeout(() => me.act === 'wave' && act(me, null), 900); Sound.play('done'); toast('Caught! You got everything back from ' + (Net.friends.get(k)?.name || 'the thief') + '.'); hud(); save(); this.tell(); Net.publish(); },
 
   /* ---------- carrying the news ---------- */

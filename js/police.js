@@ -7,7 +7,7 @@ const BOLT = { fur: '#c9a27a', muzzle: '#f6e8d2', coat: '#2f4a86', ears: 'pup', 
 const Police = {
   on: null, P: null, siren: 0,
   wanted: () => (own().wanted || 0) > Date.now(),
-  key: () => inSpace ? 'space' : visit && !visit.npc ? 'at-' + visit.peer : World.area === 'village' || visit?.npc ? 'village' : 'home',
+  key: () => inSpace ? 'space' : visit && !visit.npc ? 'at-' + visit.peer : abroad() || 'home',
   clean(s) { s.wanted = clamp(+s.wanted || 0, 0, Date.now() + WANTED); },
   /* every theft may be noticed; each one after the first makes it likelier */
   noticed(a) { if (this.on || !visit) return; visit.heat = (visit.heat || 0) + HEAT[a]; if (Math.random() < visit.heat) this.alarm(); },

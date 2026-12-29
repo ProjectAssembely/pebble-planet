@@ -162,23 +162,25 @@ const Village = {
     g.add(k.mesh()); Grass.paint('village', (x, z) => Math.hypot(x, z) < 3.6 || Math.abs(x) < .95 && z > 14.2 || SOLID_V.some(q => x > q.x - .05 && x < q.x + q.w + .05 && z > q.z - .05 && z < q.z + q.d + .05 && (q.h || q.w > 1)) || walks.some(w => (w[0] - x) ** 2 + (w[1] - z) ** 2 < .11) ? 0 : 1);
   },
   tick(dt) {
-    if (World.area !== 'village' && !visit?.npc) return; const T = U.uT.value;
+    if (!abroad()) return; const T = U.uT.value;
     if (World.area === 'village') { this.duck.position.set(-9.5 + Math.cos(T * .4) * .75, .1 + Math.sin(T * 2) * .02, 8.5 + Math.sin(T * .4) * .75); this.duck.rotation.y = -T * .4; if (Math.random() < dt * 14) World.fx.burst(.02, 1.95, 0, ['#bfeaff', '#8fd8f5', '#ffffff'], 1, { up: 2, sp: .9, g: 5, size: .07, life: .8 }); }
     for (const id in this.npc) {
-      const P = this.npc[id], v = P.v, inside = visit?.npc === id; if (P.g.parent !== (inside ? World.room : World.village)) { (inside ? World.room : World.village).add(P.g); P.path = []; if (inside) { const s = this.stand(v); put(P, s.x, s.z, 0); P.g.position.y = 0; } else put(P, v.door.x + v.spot[0], v.door.z - .6 + v.spot[1], 0); }
-      if (inside !== (World.area === 'room')) { continue; }
+      const P = this.npc[id], v = P.v, inside = visit?.npc === id, land = v.land || 'village', G = inside ? World.room : World[land]; if (v.indoor) P.g.visible = inside; if (P.g.parent !== G) { G.add(P.g); P.path = []; if (inside) { const s = this.stand(v); put(P, s.x, s.z, 0); P.g.position.y = 0; } else put(P, v.door.x + v.spot[0], v.door.z - .6 + v.spot[1], 0); }
+      if (!this.here(id)) continue;
       if (talk.P !== P || !talk.on) {
         const p = P.g.position, dm = Math.hypot(p.x - me.g.position.x, p.z - me.g.position.z); if (P.act === 'talk') act(P, null);
         if (dm < 2.4) { P.path = []; P.speed = 0; faceTo(P, me.g.position.x, me.g.position.z); if (!P.met) { P.met = 1; act(P, 'wave'); P.waveT = 1.6; } } else {
-          if (dm > 6) P.met = 0; if (walkPath(P, dt, 1.7) && !inside && (P.wait -= dt) < 0) { P.wait = 4 + Math.random() * 7; const a = Math.floor(v.door.x + (Math.random() - .5) * 5), b = Math.floor(v.door.z + Math.random() * 2.6); if (walkable('village', a, b)) P.path = (findPath('village', p.x, p.z, (x, z) => x === a && z === b) || []).slice(0, 9); } }
+          if (dm > 6) P.met = 0; if (walkPath(P, dt, 1.7) && !inside && !v.still && (P.wait -= dt) < 0) { P.wait = 4 + Math.random() * 7; const a = Math.floor(v.door.x + (Math.random() - .5) * 5), b = Math.floor(v.door.z + Math.random() * 2.6); if (walkable(land, a, b)) P.path = (findPath(land, p.x, p.z, (x, z) => x === a && z === b) || []).slice(0, 9); } }
         if (P.waveT > 0 && (P.waveT -= dt) <= 0) act(P, null);
       }
       animPerson(P, dt);
     }
   },
   /* a clear tile inside their home to stand on */
-  stand() { for (const [x, z] of [[0, 0], [1, 0], [-1, 1], [1, 1], [0, 1], [2, 0], [-2, 0], [2, 1]]) if (walkable('room', x, z)) return { x: x + .5, z: z + .5 }; return { x: .5, z: .5 }; },
-  near() { let b = 1.75, r = null; const p = me.g.position; for (const id in this.npc) { const P = this.npc[id]; if ((visit?.npc === id) !== (World.area === 'room')) continue; const d = Math.hypot(P.g.position.x - p.x, P.g.position.z - p.z); if (d < b) { b = d; r = P; } } return r; },
+  stand(v) { if (v.stand) return v.stand; for (const [x, z] of [[0, 0], [1, 0], [-1, 1], [1, 1], [0, 1], [2, 0], [-2, 0], [2, 1]]) if (walkable('room', x, z)) return { x: x + .5, z: z + .5 }; return { x: .5, z: .5 }; },
+  /* is this one in the same place as you? */
+  here(id) { const v = this.npc[id].v; return World.area === 'room' ? visit?.npc === id : !v.indoor && (v.land || 'village') === World.area; },
+  near() { let b = 1.75, r = null; const p = me.g.position; for (const id in this.npc) { const P = this.npc[id]; if (!this.here(id)) continue; const d = Math.hypot(P.g.position.x - p.x, P.g.position.z - p.z); if (d < b) { b = d; r = P; } } return r; },
 };
 
 function talkTo(P) {
@@ -193,9 +195,9 @@ function enterNpc(v) {
 }
 function inNpc(v) {
     save(); const m = S, s = FRESH(), o = v.room; s.items = o.items.map((i, n) => ({ ...i, id: n + 1, a: 'room', c: i.c || ITEMS[i.k].c, ok: 1, z: ITEMS[i.k].layer === 'wall' ? 0 : i.z })); s.plots = []; Object.assign(s.house, { paper: o.wall, paperP: o.pat, floor: o.floor, floorP: o.fp }); s.tod = m.tod; s.coins = m.coins; s.basket = m.basket;
-    mine = m; visit = { npc: v.id, name: v.n }; loadState(s); setArea('room'); put(me, 0, RZ - 1.2, Math.PI); World.camera(0, me.g.position, true); toast(v.place + ', home of ' + v.n);
+    mine = m; visit = { npc: v.id, name: v.n }; King.hall(v.hall); loadState(s); setArea('room'); put(me, 0, RZ - 1.2, Math.PI); World.camera(0, me.g.position, true); toast(v.place + ', home of ' + v.n);
 }
-function leaveNpc() { const v = VILLAGERS.find(v => v.id === visit.npc); wipe('iris', () => { endVisit(); setArea('village'); put(me, v.door.x, v.door.z + .2, 0); World.camera(0, me.g.position, true); }); }
+function leaveNpc() { const v = folk(visit.npc); wipe('iris', () => { endVisit(); setArea(v.land || 'village'); put(me, v.door.x, v.door.z + .2, 0); World.camera(0, me.g.position, true); }); }
 /* sail between the two islands; quick skips the boat ride */
 let sailing = null;
 async function sail(to, quick) {
@@ -213,12 +215,13 @@ function hatKit(k, h, c) {
   if (h === 'bow') { for (const s of [-1, 1]) k.sph(.17, c, s * .16, .86, 0, { sy: .75, sz: .5, rz: s * .45, n: 12 }); k.sph(.07, lt(c, .4), 0, .85, .04, { n: 9 }); }
   if (h === 'cap') { k.sph(.47, c, 0, .44, -.07, { sy: .82, rx: -.2, n: 22 }); k.cyl(.27, .27, .04, dk(c, .85), 0, .55, .36, { sz: .9, rx: .1, r: .015 }); k.star(.08, .03, GOLD, 0, .66, .36, { rx: -.5 }); }
   if (h === 'crown') for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; k.sph(.095, ['#ff9ec4', '#ffd95a', '#fffaf0'][i % 3], Math.sin(a) * .41, .66 + Math.cos(a) * -.03, Math.cos(a) * .41 - .07, { n: 9 }); k.sph(.06, LEAF, Math.sin(a + .35) * .42, .64, Math.cos(a + .35) * .42 - .07, { n: 7 }); }
+  if (h === 'royal') crownKit(k, 0, .72, -.06, 1.15);
   if (h === 'beanie') { k.sph(.48, c, 0, .46, -.08, { sy: .88, rx: -.2, n: 22 }); k.tor(.42, .075, lt(c, .35), 0, .56, -.03, { rx: 1.38, n: 26 }); k.sph(.12, WHITE, 0, .92, -.14, { n: 10 }); }
 }
 function dressMe() { const n = makePlayer({ ...LOOK, ...own().look }); me.g.remove(me.body); me.body.traverse(o => o.geometry?.dispose()); me.g.add(n.body); for (const k of ['body', 'torso', 'head', 'lids', 'arms', 'legs', 'tools', 'hold']) me[k] = n[k]; }
 function wardrobe() {
   const l = { ...LOOK, ...own().look }, row = (n, k, cs) => `<div><b>${n}</b><div class="sws">${cs.map(c => `<button class="sw${l[k] === c ? ' on' : ''}" style="--c:${c}" data-look="${k}" data-v="${c}" aria-label="${n} ${c}"></button>`).join('')}</div></div>`;
-  $('#wdBody').innerHTML = row('Hair', 'hair', HAIRS) + row('Suit', 'suit', ['#fff6e2', ...SWATCH.filter(c => c !== '#fffaf0' && c !== '#c98f5a')]) + row('Boots and trim', 'trim', SWATCH) + `<div><b>Hat</b><div class="styles">${HATS.map(([v, n]) => `<button class="chip${l.hat === v ? ' on' : ''}" data-look="hat" data-v="${v}">${n}</button>`).join('')}</div></div>`; $('#wardrobe').hidden = false; document.body.classList.add('dressing'); me.face = 0;
+  $('#wdBody').innerHTML = row('Hair', 'hair', HAIRS) + row('Suit', 'suit', ['#fff6e2', ...SWATCH.filter(c => c !== '#fffaf0' && c !== '#c98f5a')]) + row('Boots and trim', 'trim', SWATCH) + `<div><b>Hat</b><div class="styles">${HATS.filter(([v]) => v !== 'royal' || own().knight >= 3 || l.hat === v).map(([v, n]) => `<button class="chip${l.hat === v ? ' on' : ''}" data-look="hat" data-v="${v}">${n}</button>`).join('')}</div></div>`; $('#wardrobe').hidden = false; document.body.classList.add('dressing'); me.face = 0;
 }
 /* four characters that tell other players how you look */
 const LookCode = {

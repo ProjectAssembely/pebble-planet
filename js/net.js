@@ -56,8 +56,8 @@ const Net = {
     const now = new Set(), num = (v, m) => typeof v === 'number' && isFinite(v) ? clamp(v, -m, m) : null;
     for (const p of peers) {
       const q = p.presence || {}, x = num(q.x, 19), z = num(q.z, 19); if (p.sameTab || p.kind !== 'viewer' || x === null || z === null || this.avs.size > 12 && !this.avs.has(p.peer)) continue; now.add(p.peer); let a = this.avs.get(p.peer);
-      if (!a) { const h = hue(p.peer), P = makePlayer(LookCode.decode(this.friends.get(p.peer)?.look) || { hair: ['#7a4a35', '#3b2f3a', '#e0a24a', '#b5533c', '#8d6bc4', '#4a8f8a'][h % 6], trim: ['#5bb8f0', '#2fb5a3', '#c58be8', '#ffb347', '#ff9ec4', '#5a78d6'][(h >> 3) % 6] }), e = document.createElement('div'); e.className = 'nametag'; document.body.append(e); a = { P, e, x, z }; this.avs.set(p.peer, a); P.g.position.set(x, 0, z); P.hop = 1; World.fx.burst(x, .4, z, ['#fff', '#ffd95a'], 14, { up: 3 }); if (!inSpace && !visit) toast(this.nameOf(p.peer) + (World.area === 'village' ? ' is in the village too!' : ' landed on your planet!')); }
-      a.x = x; a.z = z; a.f = num(q.f, 10) ?? 0; a.a = ['room', 'yard', 'village'].includes(q.a) || VILLAGERS.some(v => 'in-' + v.id === q.a) ? q.a : 'yard'; const w = ['wave', 'hoe', 'water', 'lift', 'cast', 'fish', 'reel'].includes(q.w) ? q.w : null; if (w !== a.P.act) act(a.P, w, { hoe: 'hoe', water: 'can', cast: 'rod', fish: 'rod', reel: 'rod' }[w]);
+      if (!a) { const h = hue(p.peer), P = makePlayer(LookCode.decode(this.friends.get(p.peer)?.look) || { hair: ['#7a4a35', '#3b2f3a', '#e0a24a', '#b5533c', '#8d6bc4', '#4a8f8a'][h % 6], trim: ['#5bb8f0', '#2fb5a3', '#c58be8', '#ffb347', '#ff9ec4', '#5a78d6'][(h >> 3) % 6] }), e = document.createElement('div'); e.className = 'nametag'; document.body.append(e); a = { P, e, x, z }; this.avs.set(p.peer, a); P.g.position.set(x, 0, z); P.hop = 1; World.fx.burst(x, .4, z, ['#fff', '#ffd95a'], 14, { up: 3 }); if (!inSpace && !visit) toast(this.nameOf(p.peer) + (World.area === 'village' ? ' is in the village too!' : World.area === 'king' ? ' is at the castle too!' : ' landed on your planet!')); }
+      a.x = x; a.z = z; a.f = num(q.f, 10) ?? 0; a.a = ['room', 'yard', 'village', 'king'].includes(q.a) || typeof q.a === 'string' && q.a.startsWith('in-') && folk(q.a.slice(3)) ? q.a : 'yard'; const w = ['wave', 'hoe', 'water', 'lift', 'cast', 'fish', 'reel'].includes(q.w) ? q.w : null; if (w !== a.P.act) act(a.P, w, { hoe: 'hoe', water: 'can', cast: 'rod', fish: 'rod', reel: 'rod' }[w]);
     }
     for (const k of [...this.avs.keys()]) if (!now.has(k)) this.dropAv(k);
   },
@@ -76,7 +76,7 @@ const Net = {
 
 /* where I am, for others: yard, room, village, or inside a villager's home */
 const placeCode = () => visit?.npc ? 'in-' + visit.npc : World.area;
-const spot = () => World.area === 'village' || visit?.npc ? 'village' : visit ? visit.peer : Net.me;
+const spot = () => abroad() || (visit ? visit.peer : Net.me);
 
 /* the panel in space that lists who is around */
 function nearbyList() {
@@ -84,4 +84,4 @@ function nearbyList() {
   u.replaceChildren(...L.map(f => { const li = document.createElement('li'), b = document.createElement('b'), g = document.createElement('button'); b.textContent = Net.nameOf(f.peer); g.className = 'btn main'; g.textContent = 'Visit'; g.setAttribute('aria-label', 'Visit ' + f.name); g.onclick = () => flyTo(f.peer); li.append(b, g); return li; }));
   $('#nbNote').hidden = L.length > 0; $('#nbNote').textContent = Net.state === 'solo' ? 'You’re flying solo. Meeting other players needs ' + (window.PebbleOnline ? 'an internet connection.' : 'a signed-in visit from someone this page is shared with.') : Net.state === 'on' ? 'Nobody else is here yet. When a friend opens this page, their planet appears in your sky, and you can fly over and rob it.' : 'Looking for other planets…';
 }
-function flyTo(peer) { const f = Net.friends.get(peer); if (f && inSpace && !busy) Space.startDive(f); }
+function flyTo(peer) { if (peer === 'king') { if (inSpace && !busy) Space.startDive(King.F); return; } const f = Net.friends.get(peer); if (f && inSpace && !busy) Space.startDive(f); }
