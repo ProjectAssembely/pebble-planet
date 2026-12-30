@@ -184,7 +184,7 @@ const Village = {
 };
 
 function talkTo(P) {
-  const v = P.v; P.path = []; me.path = []; faceTo(P, me.g.position.x, me.g.position.z); faceTo(me, P.g.position.x, P.g.position.z); for (const q of [P, me]) q.face = Math.atan2(Math.sin(q.face), Math.cos(q.face)) * .55; act(P, null); // both turn a little towards the camera
+  const v = P.v; if (Court.hand(P)) return; P.path = []; me.path = []; faceTo(P, me.g.position.x, me.g.position.z); faceTo(me, P.g.position.x, P.g.position.z); for (const q of [P, me]) q.face = Math.atan2(Math.sin(q.face), Math.cos(q.face)) * .55; act(P, null); // both turn a little towards the camera
   const run = o => o.panel ? (closeTalk(), o.panel()) : o.menu ? speak(['How would you like it?'], null, title, P, [...o.menu.map(q => ({ t: q.t, go: () => run(q) })), { t: 'Never mind', go: closeTalk }]) : (l => l ? speak(l, null, title, P) : closeTalk())(o.go()), title = v.n + ', ' + v.role;
   const first = !(own().known ||= {})[v.id], line = v.greet ? v.greet(first) : first ? v.lines[0] : pick(v.lines); if (first) { own().known[v.id] = 1; save(); }
   speak(line, null, title, P, [v.offer?.(), v.also?.(), v.more?.(), v.extra?.()].filter(Boolean).map(o => ({ t: o.t, go: () => run(o) })).concat({ t: v.bye || 'Bye!', go: closeTalk }));

@@ -22,7 +22,7 @@ const FISH = {
   catfish: { n: 'Catfish', p: 'catfish', sell: 26, w: 4, at: 'pond', when: 'night', cm: [40, 98], c: ['#4b4f57', '#c9c4b8'], shape: 'cat' },
   koi: { n: 'Koi', p: 'koi', sell: 55, w: 1.6, at: 'pond', when: 'day', cm: [40, 74], c: ['#fbf6ea', '#ffffff'], spots: '#e2502c' },
 };
-const good = k => FISH[k] || CROPS[k];
+const good = k => FISH[k] || CROPS[k] || GOODS[k];
 /* a fish seen from the side, nose to the right */
 function fishModel(k, id, y = 0, s = 1) {
   const f = FISH[id], [c, b] = f.c, O = (o = {}) => ({ m: 'smooth', ...o }), Y = y + .2 * s, S = (r, col, X, V, Z, o) => k.sph(r * s, col, X * s, Y + V * s, Z * s, O(o)), eye = (X, V, Z, r = .028) => { for (const q of [-1, 1]) { S(r, WHITE, X, V, Z * q, { n: 9 }); S(r * .62, DARK, X + .008, V, (Z + r * .62) * q, { n: 8 }); } };
@@ -42,7 +42,7 @@ function fishModel(k, id, y = 0, s = 1) {
   if (f.shape === 'cat') for (const q of [-1, 1]) k.limb([.24 * s, Y - .02 * s, .03 * q * s], [.34 * s, Y - .12 * s, .13 * q * s], .008 * s, .003 * s, DARK, { m: 'smooth' });
   if (f.glow) for (let i = 0; i < 5; i++) for (const q of [-1, 1]) k.star(.03 * s, .012 * s, f.glow, (.13 - i * .075) * s, Y + Math.sin(i * 2) * .03 * s, .088 * q * s, { glow: 1 });
 }
-const produce = (q, k, y, s) => FISH[k] ? fishModel(q, k, y, s * 1.15) : cropProduce(q, k, y, s);
+const produce = (q, k, y, s) => FISH[k] ? fishModel(q, k, y, s * 1.15) : GOODS[k] ? goodsModel(q, k, y, s) : cropProduce(q, k, y, s);
 
 const isNight = () => { const h = hourNow(); return h < 5.8 || h > 18.6; };
 function bites(at) { const se = String(SEASONS.indexOf(Sky.season)), n = isNight(), wet = Sky.weather === 'rain' || Sky.weather === 'storm'; return Object.keys(FISH).filter(k => { const f = FISH[k]; return (f.at === at || f.at === 'any' || at === 'deep' && f.at === 'sea' && f.sell > 8) && (!f.se || f.se.includes(se)) && (!f.when || (f.when === 'night') === n) && (!f.wx || wet); }); }
@@ -64,7 +64,7 @@ const Fishing = {
     if (!this.g) { const g = this.g = new THREE.Group(), k = new Kit(); k.sph(.1, '#e8402f', 0, .03, 0, { m: 'smooth', n: 16 }); k.sph(.102, '#fffdf6', 0, .012, 0, { m: 'smooth', n: 16, sy: .72 }); k.cyl(.012, .012, .13, '#fffdf6', 0, .1, 0, { n: 7, r: .003 }); this.bob = k.mesh(); const flat = (r0, r1, m) => { const q = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 32).rotateX(-Math.PI / 2), m); q.frustumCulled = false; q.renderOrder = 4; return q; }; this.ring = flat(.85, 1, ghostMat('#ffffff')); this.shade = flat(.001, 1, ghostMat('#06141c'));
       this.line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(66), 3)), new THREE.LineBasicMaterial({ color: '#f4f8fa', transparent: true, opacity: .75 })); this.line.frustumCulled = false; this.line.renderOrder = 5; g.add(this.bob, this.ring, this.shade, this.line); }
     World[World.area].add(this.g); this.g.visible = true; this.ring.visible = this.shade.visible = false; const k = hookOne(s.at), a = Math.random() * 6.283;
-    this.on = { ...s, area: World.area, st: 'cast', t: 0, k, wait: 2.6 + Math.random() * 4.2, nib: Math.random() * 3 | 0, dip: 0, ang: a, size: clamp(FISH[k].cm[1] / 90, .28, 1.1) };
+    this.on = { ...s, area: World.area, st: 'cast', t: 0, k, wait: (2.6 + Math.random() * 4.2) * (Court.has('fish') ? .4 : 1), nib: Math.random() * 3 | 0, dip: 0, ang: a, size: clamp(FISH[k].cm[1] / 90, .28, 1.1) };
   },
   /* the one button: pull */
   pull() { const f = this.on; if (!f) return; if (f.st === 'bite') { f.st = 'reel'; f.t = 0; act(me, 'reel', 'rod'); Sound.play('water'); $('#bite').hidden = true; } else if (f.st === 'wait' && f.t > .35) { toast(f.hinted ? 'Too soon! Wait until the float goes right under.' : 'You reel in an empty hook.'); this.stop(); } },
