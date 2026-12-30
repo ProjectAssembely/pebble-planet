@@ -56,8 +56,8 @@ const Net = {
     const now = new Set(), num = (v, m) => typeof v === 'number' && isFinite(v) ? clamp(v, -m, m) : null;
     for (const p of peers) {
       const q = p.presence || {}, x = num(q.x, 48), z = num(q.z, 48); if (p.sameTab || p.kind !== 'viewer' || x === null || z === null || this.avs.size > 12 && !this.avs.has(p.peer)) continue; now.add(p.peer); let a = this.avs.get(p.peer);
-      if (!a) { const h = hue(p.peer), P = makePlayer(LookCode.decode(this.friends.get(p.peer)?.look) || { hair: ['#7a4a35', '#3b2f3a', '#e0a24a', '#b5533c', '#8d6bc4', '#4a8f8a'][h % 6], trim: ['#5bb8f0', '#2fb5a3', '#c58be8', '#ffb347', '#ff9ec4', '#5a78d6'][(h >> 3) % 6] }), e = document.createElement('div'); e.className = 'nametag'; document.body.append(e); a = { P, e, x, z }; this.avs.set(p.peer, a); P.g.position.set(x, 0, z); P.hop = 1; World.fx.burst(x, .4, z, ['#fff', '#ffd95a'], 14, { up: 3 }); if (!inSpace && !visit) toast(this.nameOf(p.peer) + (World.area === 'village' ? ' is in the village too!' : World.area === 'king' ? ' is at the castle too!' : ' landed on your planet!')); }
-      a.x = x; a.z = z; a.b = q.b === 1 && q.a !== 'room'; if (a.b && !a.boat) a.P.g.add(a.boat = Boat.other()); if (a.boat) a.boat.visible = a.b; a.f = num(q.f, 10) ?? 0; a.a = ['room', 'yard', 'village', 'king'].includes(q.a) || typeof q.a === 'string' && q.a.startsWith('in-') && folk(q.a.slice(3)) ? q.a : 'yard'; const w = ['wave', 'hoe', 'water', 'lift', 'cast', 'fish', 'reel'].includes(q.w) ? q.w : null; if (w !== a.P.act) act(a.P, w, { hoe: 'hoe', water: 'can', cast: 'rod', fish: 'rod', reel: 'rod' }[w]);
+      if (!a) { const h = hue(p.peer), P = makePlayer(LookCode.decode(this.friends.get(p.peer)?.look) || { hair: ['#7a4a35', '#3b2f3a', '#e0a24a', '#b5533c', '#8d6bc4', '#4a8f8a'][h % 6], trim: ['#5bb8f0', '#2fb5a3', '#c58be8', '#ffb347', '#ff9ec4', '#5a78d6'][(h >> 3) % 6] }), e = document.createElement('div'); e.className = 'nametag'; document.body.append(e); a = { P, e, x, z }; this.avs.set(p.peer, a); P.g.position.set(x, 0, z); P.hop = 1; World.fx.burst(x, .4, z, ['#fff', '#ffd95a'], 14, { up: 3 }); if (!inSpace && !visit) toast(this.nameOf(p.peer) + (World.area === 'village' ? ' is in the village too!' : World.area === 'king' ? ' is at the castle too!' : World.area === 'quest' ? ' is on this quest too!' : ' landed on your planet!')); }
+      a.x = x; a.z = z; a.b = q.b === 1 && q.a !== 'room'; if (a.b && !a.boat) a.P.g.add(a.boat = Boat.other()); if (a.boat) a.boat.visible = a.b; a.f = num(q.f, 10) ?? 0; a.a = ['room', 'yard', 'village', 'king', 'quest'].includes(q.a) || typeof q.a === 'string' && q.a.startsWith('in-') && folk(q.a.slice(3)) ? q.a : 'yard'; const w = ['wave', 'hoe', 'water', 'lift', 'cast', 'fish', 'reel'].includes(q.w) ? q.w : null; if (w !== a.P.act) act(a.P, w, { hoe: 'hoe', water: 'can', cast: 'rod', fish: 'rod', reel: 'rod' }[w]);
     }
     for (const k of [...this.avs.keys()]) if (!now.has(k)) this.dropAv(k);
   },
@@ -76,7 +76,7 @@ const Net = {
 
 /* where I am, for others: yard, room, village, or inside a villager's home */
 const placeCode = () => visit?.npc ? 'in-' + visit.npc : World.area;
-const spot = () => abroad() || (visit ? visit.peer : Net.me);
+const spot = () => World.area === 'quest' ? 'quest-' + Quest.id : abroad() || (visit ? visit.peer : Net.me);
 
 /* the panel in space that lists who is around */
 function nearbyList() {

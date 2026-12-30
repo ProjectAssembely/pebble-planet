@@ -2,10 +2,10 @@
 let RX = 5, RZ = 4; // room half-size in tiles; the throne hall is larger
 const HOUSE = { x: -3, z: -8, w: 6, d: 5 }, HUT = { x: -12, z: -1, w: 3, d: 2 }, PAD = { x: 7, z: 5, w: 2, d: 2 }, STALL = { x: 5, z: -4, w: 2, d: 1 };
 const edgeR = a => 15.6 * (1 + .035 * Math.sin(3 * a + 1) + .025 * Math.sin(5 * a));
-const shore = (x, z) => Math.hypot(x, z) - edgeR(Math.atan2(z, x));
+const shore = (x, z) => World.area === 'quest' && Quest.L?.dry ? -5 : Math.hypot(x, z) - edgeR(Math.atan2(z, x));
 const landY = (x, z) => { const s = shore(x, z); if (s <= 0) return 0; const t = clamp(s / .8, 0, 1); return -.34 * t * t * (3 - 2 * t) - Math.max(0, s - .8) * .13 - Math.max(0, s - 3.4) * .2; };
 const onJetty = (x, z) => Math.abs(x) < .95 && z > 14.4 && z < 19;
-const groundY = (x, z) => { if (onJetty(x, z)) return .12; return landY(x, z); };
+const groundY = (x, z) => { if (World.area === 'quest' && Quest.L) return Quest.h(x, z); if (onJetty(x, z)) return .12; return landY(x, z); };
 const EDGE_GLSL = `float edgeR(vec2 p){ float a=atan(p.y,p.x); return 15.6*(1.+.035*sin(3.*a+1.)+.025*sin(5.*a)); }\n`;
 
 const PATTERNS = {
@@ -24,9 +24,9 @@ const glowMat = bendify(new THREE.MeshBasicMaterial({ map: glowTex, transparent:
 function glowDisc(size) { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size, 8, 8).rotateX(-Math.PI / 2), glowMat); m.position.y = .07; m.frustumCulled = false; m.renderOrder = 3; m.userData.lamp = size; return m; }
 
 const World = {
-  scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(34, 1, .5, 220), yard: new THREE.Group(), room: new THREE.Group(), village: new THREE.Group(), king: new THREE.Group(), area: 'yard', focus: new THREE.Vector3(0, 0, 2), zoom: 1, tilt: .38, hour: 12,
+  scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(34, 1, .5, 220), yard: new THREE.Group(), room: new THREE.Group(), village: new THREE.Group(), king: new THREE.Group(), quest: new THREE.Group(), area: 'yard', focus: new THREE.Vector3(0, 0, 2), zoom: 1, tilt: .38, hour: 12,
   init(house) {
-    const S = this.scene; S.add(this.yard, this.room, this.village, this.king); this.village.visible = this.king.visible = false; this.room.visible = false; S.fog = new THREE.Fog('#bfe9f5', 40, 95);
+    const S = this.scene; S.add(this.yard, this.room, this.village, this.king, this.quest); this.quest.visible = false; this.village.visible = this.king.visible = false; this.room.visible = false; S.fog = new THREE.Fog('#bfe9f5', 40, 95);
     this.hemi = new THREE.HemisphereLight('#dff3ff', '#a8b878', 1.5); this.sun = new THREE.DirectionalLight('#fff1d0', 3); S.add(this.hemi, this.sun, this.sun.target);
     const sh = this.sun.shadow; this.sun.castShadow = true; sh.mapSize.set(Gfx.q.shadow, Gfx.q.shadow); sh.camera.near = 1; sh.camera.far = 90; Object.assign(sh.camera, { left: -19, right: 19, top: 19, bottom: -19 }); sh.bias = -.0006; sh.normalBias = .04; sh.radius = 2.4;
     Sky.init(S);
@@ -123,8 +123,8 @@ const World = {
     const o = this.cam.position, d = new THREE.Vector3(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(this.cam).sub(o).normalize(), inn = this.area === 'room';
     for (let t = 4; t < 110; t += t < 45 ? .07 : .3) { const x = o.x + d.x * t, z = o.z + d.z * t, y = o.y + d.y * t + this.bendDrop(x, z);
       if (inn && z < -RZ && Math.abs(x) < RX && y < 3.4) return { x, y, z: -RZ, wall: true };
-      if (y > 5) continue; if (solids) { const h = solids(x, y, z); if (h) return { x, y, z, hit: h }; }
-      if (y <= (inn ? 0 : Math.min(0, groundY(x, z)))) return { x, y: 0, z }; }
+      if (y > (this.area === 'quest' ? 12 : 5)) continue; if (solids) { const h = solids(x, y, z); if (h) return { x, y, z, hit: h }; }
+      if (y <= (inn ? 0 : this.area === 'quest' ? groundY(x, z) : Math.min(0, groundY(x, z)))) return { x, y: 0, z }; }
     return null;
   },
 };

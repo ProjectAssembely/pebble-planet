@@ -39,7 +39,7 @@ const COURT = [
 ];
 const folk = id => VILLAGERS.find(v => v.id === id) || COURT.find(v => v.id === id);
 /* which shared place you are in, if any: 'village', 'king' or '' */
-const abroad = () => visit?.npc ? folk(visit.npc)?.land || 'village' : ['village', 'king'].includes(World.area) ? World.area : '';
+const abroad = () => visit?.npc ? folk(visit.npc)?.land || 'village' : ['village', 'king', 'quest'].includes(World.area) ? World.area : '';
 
 const King = {
   ready: false, F: { peer: 'king', king: 1, name: 'The king' },

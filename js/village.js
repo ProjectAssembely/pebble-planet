@@ -186,8 +186,8 @@ const Village = {
 function talkTo(P) {
   const v = P.v; P.path = []; me.path = []; faceTo(P, me.g.position.x, me.g.position.z); faceTo(me, P.g.position.x, P.g.position.z); for (const q of [P, me]) q.face = Math.atan2(Math.sin(q.face), Math.cos(q.face)) * .55; act(P, null); // both turn a little towards the camera
   const run = o => o.panel ? (closeTalk(), o.panel()) : o.menu ? speak(['How would you like it?'], null, title, P, [...o.menu.map(q => ({ t: q.t, go: () => run(q) })), { t: 'Never mind', go: closeTalk }]) : (l => l ? speak(l, null, title, P) : closeTalk())(o.go()), title = v.n + ', ' + v.role;
-  const first = !(own().known ||= {})[v.id], line = first ? v.lines[0] : pick(v.lines); if (first) { own().known[v.id] = 1; save(); }
-  speak(line, null, title, P, [v.offer?.(), v.more?.(), v.extra?.()].filter(Boolean).map(o => ({ t: o.t, go: () => run(o) })).concat({ t: 'Bye!', go: closeTalk }));
+  const first = !(own().known ||= {})[v.id], line = v.greet ? v.greet(first) : first ? v.lines[0] : pick(v.lines); if (first) { own().known[v.id] = 1; save(); }
+  speak(line, null, title, P, [v.offer?.(), v.also?.(), v.more?.(), v.extra?.()].filter(Boolean).map(o => ({ t: o.t, go: () => run(o) })).concat({ t: v.bye || 'Bye!', go: closeTalk }));
 }
 /* inside a villager's home, S is their room and your own planet waits in `mine` */
 function enterNpc(v) {
@@ -216,12 +216,13 @@ function hatKit(k, h, c) {
   if (h === 'cap') { k.sph(.47, c, 0, .44, -.07, { sy: .82, rx: -.2, n: 22 }); k.cyl(.27, .27, .04, dk(c, .85), 0, .55, .36, { sz: .9, rx: .1, r: .015 }); k.star(.08, .03, GOLD, 0, .66, .36, { rx: -.5 }); }
   if (h === 'crown') for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; k.sph(.095, ['#ff9ec4', '#ffd95a', '#fffaf0'][i % 3], Math.sin(a) * .41, .66 + Math.cos(a) * -.03, Math.cos(a) * .41 - .07, { n: 9 }); k.sph(.06, LEAF, Math.sin(a + .35) * .42, .64, Math.cos(a + .35) * .42 - .07, { n: 7 }); }
   if (h === 'royal') crownKit(k, 0, .72, -.06, 1.15);
+  if (h === 'explorer') { k.cyl(.56, .6, .05, '#d9c08a', 0, .56, -.07, { rx: -.14, r: .02, n: 26 }); k.sph(.42, '#e3cc98', 0, .58, -.09, { sy: .85, rx: -.14, n: 22 }); k.cyl(.425, .43, .08, c, 0, .6, -.08, { rx: -.14, r: .01, n: 24 }); k.sph(.06, '#d9c08a', 0, .96, -.14, { n: 9 }); }
   if (h === 'beanie') { k.sph(.48, c, 0, .46, -.08, { sy: .88, rx: -.2, n: 22 }); k.tor(.42, .075, lt(c, .35), 0, .56, -.03, { rx: 1.38, n: 26 }); k.sph(.12, WHITE, 0, .92, -.14, { n: 10 }); }
 }
 function dressMe() { const n = makePlayer({ ...LOOK, ...own().look }); me.g.remove(me.body); me.body.traverse(o => o.geometry?.dispose()); me.g.add(n.body); for (const k of ['body', 'torso', 'head', 'lids', 'arms', 'legs', 'tools', 'hold']) me[k] = n[k]; }
 function wardrobe() {
   const l = { ...LOOK, ...own().look }, row = (n, k, cs) => `<div><b>${n}</b><div class="sws">${cs.map(c => `<button class="sw${l[k] === c ? ' on' : ''}" style="--c:${c}" data-look="${k}" data-v="${c}" aria-label="${n} ${c}"></button>`).join('')}</div></div>`;
-  $('#wdBody').innerHTML = row('Hair', 'hair', HAIRS) + row('Suit', 'suit', ['#fff6e2', ...SWATCH.filter(c => c !== '#fffaf0' && c !== '#c98f5a')]) + row('Boots and trim', 'trim', SWATCH) + `<div><b>Hat</b><div class="styles">${HATS.filter(([v]) => v !== 'royal' || own().knight >= 3 || l.hat === v).map(([v, n]) => `<button class="chip${l.hat === v ? ' on' : ''}" data-look="hat" data-v="${v}">${n}</button>`).join('')}</div></div>`; $('#wardrobe').hidden = false; document.body.classList.add('dressing'); me.face = 0;
+  $('#wdBody').innerHTML = row('Hair', 'hair', HAIRS) + row('Suit', 'suit', ['#fff6e2', ...SWATCH.filter(c => c !== '#fffaf0' && c !== '#c98f5a')]) + row('Boots and trim', 'trim', SWATCH) + `<div><b>Hat</b><div class="styles">${HATS.filter(([v]) => (v !== 'royal' || own().knight >= 3) && (v !== 'explorer' || Quest.all()) || l.hat === v).map(([v, n]) => `<button class="chip${l.hat === v ? ' on' : ''}" data-look="hat" data-v="${v}">${n}</button>`).join('')}</div></div>`; $('#wardrobe').hidden = false; document.body.classList.add('dressing'); me.face = 0;
 }
 /* four characters that tell other players how you look */
 const LookCode = {

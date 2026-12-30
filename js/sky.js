@@ -47,8 +47,8 @@ const Sky = {
   weatherNow() { const w = own().sky?.weather; if (WEATHERS.includes(w)) return w; const r = rng(Math.floor(Date.now() / 420000) * 77 + 5)(); return r < .44 ? 'clear' : r < .72 ? 'cloudy' : r < .93 ? 'rain' : 'storm'; }, // changes every seven minutes
   tick(dt) {
     const snap = this.first ? 1 : 0, go = (k, to, sp) => this[k] += (to - this[k]) * (snap || 1 - Math.exp(-dt * sp)); this.first = false;
-    const se = this.season = this.seasonNow(), we = this.weather = this.weatherNow(), win = se === 'winter', bad = we === 'rain' || we === 'storm';
-    go('cloud', { clear: .22, cloudy: .74, rain: .95, storm: 1 }[we], .5); go('dark', { clear: 0, cloudy: .28, rain: .72, storm: 1 }[we], .5); go('rain', bad && !win ? we === 'storm' ? 1 : .6 : 0, .6); go('snow', bad && win ? we === 'storm' ? 1 : .55 : 0, .6);
+    const Q = World.area === 'quest' && Quest.L?.sky, se = this.season = Q ? Q.se : this.seasonNow(), we = this.weather = Q ? Q.we : this.weatherNow(), win = se === 'winter', bad = we === 'rain' || we === 'storm';
+    go('cloud', { clear: .22, cloudy: .74, rain: .95, storm: 1 }[we], .5); go('dark', { clear: 0, cloudy: .28, rain: .72, storm: 1 }[we], .5); go('rain', bad && !win ? we === 'storm' ? 1 : .6 : 0, .6); go('snow', Q ? Q.snow || 0 : bad && win ? we === 'storm' ? 1 : .55 : 0, .6);
     go('ground', win ? 1 : 0, .7); go('wet', bad && !win ? 1 : 0, bad ? .35 : .09); go('wind', { clear: .34, cloudy: .6, rain: .8, storm: 1.55 }[we] + (se === 'autumn' ? .18 : 0), .5);
     SEASONS.forEach((s, i) => { const v = U.uSea.value, k = 'xyzw'[i]; v[k] += ((s === se ? 1 : 0) - v[k]) * (snap || 1 - Math.exp(-dt * .9)); });
     const T = U.uT.value, wa = .55 + Math.sin(T * .021) * .5; U.uWind.value.set(Math.cos(wa), Math.sin(wa), this.wind * (1 + .25 * Math.sin(T * .17))); this.U.uDrift.value.x -= dt * U.uWind.value.x * this.wind * .012; this.U.uDrift.value.y -= dt * U.uWind.value.y * this.wind * .012;
@@ -80,7 +80,7 @@ const Sky = {
   /* the eight lamps closest to the player light the ground, grass and walls around them */
   lamps() {
     if ((this.lt = (this.lt || 0) + 1) % 20 !== 1) return; const root = World[World.area], f = World.focus, v = new THREE.Vector3(), L = [];
-    root.traverse(o => { if (o.userData.lamp && o.visible) { o.getWorldPosition(v); L.push([v.x, v.z, o.userData.lamp, Math.hypot(v.x - f.x, v.z - f.z)]); } }); L.sort((a, b) => a[3] - b[3]); U.uLamp.value.forEach((q, i) => { const l = L[i]; l ? q.set(l[0], 1, l[1], l[2] * .62) : q.set(0, 0, 0, 0); });
+    root.traverseVisible(o => { if (o.userData.lamp && o.visible) { o.getWorldPosition(v); L.push([v.x, v.z, o.userData.lamp, Math.hypot(v.x - f.x, v.z - f.z)]); } }); L.sort((a, b) => a[3] - b[3]); U.uLamp.value.forEach((q, i) => { const l = L[i]; l ? q.set(l[0], 1, l[1], l[2] * .62) : q.set(0, 0, 0, 0); });
   },
   env(inn) { this.pm ||= new THREE.PMREMGenerator(renderer); const t = this.pm.fromScene(inn ? this.warm : this.envScene, 0, .1, 40); this.rt?.dispose(); this.rt = t; World.scene.environment = t.texture; },
 };
