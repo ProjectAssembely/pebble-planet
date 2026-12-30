@@ -122,7 +122,7 @@ const Court = {
   menu(land) { this.panel({ dragon: 'The Cinder Grill', fairy: 'Bramble’s tea table', troll: 'Mudge’s stew hut' }[land] || 'The Golden Spoon', Object.entries(MEALS).filter(([, m]) => m.land === land).map(([k, m]) => this.row('dish:' + k, m.n, m.say + ', for ' + m.min + ' minutes', 'meal:' + k, m.p, own().coins < m.p)).join(''), 'One meal works at a time. A new one takes the place of the last.'); },
   ices() { this.panel('Sundae’s ice cream', Object.entries(ICES).map(([k, [n]]) => this.row('dish:ice-' + k, n, 'Two scoops in a cone', 'ice:' + k, ICEP, own().coins < ICEP)).join(''), 'If your pet is with you, they get a lick too.'); },
   order(a) {
-    if (Worlds.order(a)) return;
+    if (Deeds.order(a) || Worlds.order(a)) return;
     const [w, k] = a.split(':'), o = own(); $('#petShop').hidden = true; if (w === 'meal') { const m = MEALS[k]; if (!m || o.coins < m.p) return; o.meal = { k, t: Date.now() + m.min * 60000 }; earn(-m.p); me.path = []; me.hold.clear(); const q = new Kit(); m.f(q); const h = q.mesh(); h.scale.setScalar(1.35); me.hold.add(h); me.holdT = 1.7; me.face = 0; act(me, 'lift'); const p = me.g.position; World.fx.burst(p.x, p.y + 1.7, p.z, ['#ffd95a', '#fff', '#ff9ec4'], 22, { up: 2.6 }); Sound.play('done'); toast('Delicious! ' + m.say + ' for ' + m.min + ' minutes.'); }
     if (w === 'ice') { const c = ICES[k]; if (!c || o.coins < ICEP) return; earn(-ICEP); this.lick(c[1]); me.hop = 1; Sound.play('pop'); const p = Pets.out(), P = p && Pets.P.get(p.id); if (P?.g.visible) { p.fun = Math.min(100, p.fun + 15); Pets.hearts(P, 8); Pets.say(P); P.hop = 1; toast(p.n + ' had the first lick.'); } else toast(c[0] + '! Good choice.'); } save();
   },

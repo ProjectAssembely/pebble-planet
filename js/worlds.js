@@ -120,7 +120,7 @@ const Worlds = {
     for (const v of this.homes(id)) { const { x, z, w, d } = v.at, q = new Kit(); v.door = { x: x + w / 2, z: z + d + .6 }; v.build(q); const m = q.mesh(); m.position.set(v.door.x, 0, z + d - .25); g.add(m); const l = glowDisc(5.5); l.position.set(v.door.x, .08, v.door.z + .4); g.add(l); }
     const px = PAD.x + 1, pz = PAD.z + 1; k.cyl(1.05, 1.15, .1, L.pad[0], px, 0, pz, { n: 28, m: 'rock' }); k.cyl(.8, .8, .03, L.pad[1], px, .09, pz, { n: 28, r: .01 }); k.star(.5, .03, GOLD, px, .125, pz, { rx: -1.5708 }); g.add(k.mesh());
     for (const v of COURT) if (v.land === id) { const P = Village.npc[v.id] = v.make ? v.make() : makeNpc(v.look); P.v = v; P.path = []; P.wait = 3; g.add(P.g); put(P, v.door.x + v.spot[0], v.door.z - .6 + v.spot[1], 0); if (v.big) solid.push([v.door.x + v.spot[0], v.door.z - .6 + v.spot[1], v.reach - 1.2]); }
-    Trade.place(id);
+    Trade.place(id); Deeds.place(id);
     const m = HERE[id].map = new Set(), rect = (q, x, z) => x > q.x && x < q.x + q.w && z > q.z && z < q.z + q.d; for (let i = -17; i < 17; i++) for (let j = -17; j < 17; j++) { const x = i + .5, z = j + .5; if (!L.in(x, z) || rect(PAD, x, z) || rect(Trade.rect(id), x, z) || this.homes(id).some(v => rect(v.at, x, z)) || solid.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + .3)) continue; const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => L.on?.(i + a, j + b) ?? L.h(i + a, j + b)); if (Math.max(...c) - Math.min(...c) < .95) m.add(i + ',' + j); }
   },
   can(a, x, z) { return !!HERE[a]?.map?.has(x + ',' + z) && !PLANETS[a].bar?.(x, z); },
@@ -167,7 +167,7 @@ const Worlds = {
   tick(dt) {
     const w = own().brew; if (w && !(w.t > Date.now())) { delete own().brew; toast('The potion has worn off.'); Sound.play('pop'); save(); } this.brewed(me, this.code(), dt);
     const L = PLANETS[World.area]; for (const id in Village.npc) { const v = Village.npc[id].v; if (v.look?.fly && Village.here(id)) { const P = Village.npc[id], T = P.t; P.body.position.y += .3 + Math.sin(T * 2.2) * .07; P.legs[0].rotation.x += .35; P.legs[1].rotation.x += .5; if (Math.random() < dt * 3) { const p = P.g.position; World.fx.burst(p.x, p.y + .3, p.z, ['#fff3b0', '#ffc9ec'], 1, { up: .2, g: .8, sp: .2, size: .045, life: 1.1 }); } } }
-    if (L) L.tick(dt); Ride.tick(dt); Bowl.tick(dt); Hunt.tick(dt); if (inSpace || !(Ride.on || Bowl.on || Hunt.land && World.area === Hunt.land)) this.card('', '');
+    if (L) L.tick(dt); Ride.tick(dt); Bowl.tick(dt); Hunt.tick(dt); if (inSpace || !(Ride.on || Bowl.on || Deeds.on || Hunt.land && World.area === Hunt.land)) this.card('', '');
   },
   leave() { Hunt.end(); Bowl.end(); this.toll = false; },
 };
@@ -184,7 +184,7 @@ const Hunt = {
   near() { if (World.area !== this.land) return null; const p = me.g.position, q = this.L.find(q => q.m && Math.hypot(q.x - p.x, q.z - p.z) < 1.25); return q ? { t: 'Pick up the ' + PLANETS[this.land].hunt.what, go: () => this.take(q) } : null; },
   take(q) { if (!q.m) return; const h = PLANETS[this.land].hunt, p = me.g.position; me.path = []; me.hold.clear(); q.m.parent.remove(q.m); q.m.position.set(0, 0, 0); q.m.rotation.set(0, 0, 0); q.m.clear(); me.hold.add(q.m); q.m = null; me.holdT = .9; me.face = 0; act(me, 'lift'); this.got++; World.fx.burst(p.x, p.y + 1.5, p.z, ['#ffd95a', '#fff', '#c9ffe6'], 22, { up: 2.6 }); Sound.play('done'); toast(this.got < h.n ? h.n - this.got + ' more to find.' : h.back + '.'); },
   pay() { const h = PLANETS[this.land].hunt, v = h.id, first = !(own().found ||= {})[this.land], day = !done(v), c = first ? 100 : day ? 70 : 20, P = Village.npc[v]; if (first) { own().found[this.land] = 1; (own().bag ||= {})[h.gift] = (own().bag[h.gift] || 0) + 1; } stamp(v); this.end(); earn(c); P.hop = 1; me.hop = 1; const p = P.g.position; World.fx.burst(p.x, p.y + 1.2, p.z, ['#ffc93c', '#fff3c4', '#ff9ec4', '#8fe0f0'], 40, { up: 4, sp: 2 }); Sound.play('done'); return [h.ok, 'Here, ' + c + ' coins.' + (first ? ' And this is for your house: ' + ITEMS[h.gift].n.replace(/^[A-Z]/, m => (/^[AEIOU]/.test(m) ? 'an ' : 'a ') + m.toLowerCase()) + '. It’ll be in Furnish at home, under Shopping.' : day ? '' : ' That’s all I have left for today, but thank you.')]; },
-  tick(dt) { if (!this.land) return; const h = PLANETS[this.land].hunt, T = U.uT.value; for (const q of this.L) if (q.m) { q.m.position.y = .08 + Math.abs(Math.sin(T * 2 + q.i)) * .1; q.m.rotation.y = T * .9 + q.i; if (World.area === this.land && Math.random() < dt * 1.6) World.fx.burst(q.x, .5, q.z, ['#fff3b0', '#fff'], 1, { up: 1, g: .2, sp: .25, size: .05, life: 1.2 }); } if (World.area === this.land && !Ride.on && !Bowl.on) Worlds.card(PLANETS[this.land].n, this.got < h.n ? h.hint + ': ' + this.got + ' of ' + h.n : h.back); },
+  tick(dt) { if (!this.land) return; const h = PLANETS[this.land].hunt, T = U.uT.value; for (const q of this.L) if (q.m) { q.m.position.y = .08 + Math.abs(Math.sin(T * 2 + q.i)) * .1; q.m.rotation.y = T * .9 + q.i; if (World.area === this.land && Math.random() < dt * 1.6) World.fx.burst(q.x, .5, q.z, ['#fff3b0', '#fff'], 1, { up: 1, g: .2, sp: .25, size: .05, life: 1.2 }); } if (World.area === this.land && !Ride.on && !Bowl.on && !Deeds.on) Worlds.card(PLANETS[this.land].n, this.got < h.n ? h.hint + ': ' + this.got + ' of ' + h.n : h.back); },
 };
 
 /* ---------- riding Comet through the rings ---------- */

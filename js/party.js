@@ -23,7 +23,7 @@ const Party = {
   },
   sorry(w, t) { if (visit?.npc === 'king' && !busy && !talk.on) return Quest.say([t + ' Will you go by yourself?'], [{ t: 'Yes, by myself', go: () => { closeTalk(); this.ready = { land: w.land }; } }, { t: 'Not today', go: closeTalk }]); toast(t); },
   answer(c, y) { c.t = 0; this.tell({ a: { i: c.i, y } }); },
-  free: () => S.met && !busy && !Ride.on && !Bowl.on && !talk.on && !place && !(inSpace && Space.dive) && !Police.on && !Fishing.on && !Heist.work && !(me.holdT > 0) && World.area !== 'quest' && !Library.up() && ['#ask', '#wardrobe', '#petShop', '#trade', '#market', '#move', '#fishlog'].every(q => $(q).hidden),
+  free: () => S.met && !busy && !Ride.on && !Bowl.on && !Deeds.on && !talk.on && !place && !(inSpace && Space.dive) && !Police.on && !Fishing.on && !Heist.work && !(me.holdT > 0) && World.area !== 'quest' && !Library.up() && ['#ask', '#wardrobe', '#petShop', '#trade', '#market', '#move', '#fishlog'].every(q => $(q).hidden),
   tick(dt) {
     const w = this.call; if (w && (w.t -= dt) < 0) { this.hang(); $('#ask').hidden = true; this.sorry(w, w.name + ' didn’t answer.'); }
     this.calls = this.calls.filter(c => { if ((c.t -= dt) > 0) return true; if (c.shown && !$('#ask').hidden && c.t > -1) $('#ask').hidden = true; return false; }); const c = this.calls[0];
