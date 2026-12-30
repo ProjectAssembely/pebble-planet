@@ -66,7 +66,7 @@ const Grass = {
   set() { if (this.g) this.g.instanceCount = this.N * Gfx.q.grass | 0; },
   /* where grass may not grow: 40 by 40 metres, four samples to a metre */
   paint(area, f) { const N = 160, d = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) d[j * N + i] = f((i + .5) / 4 - 20, (j + .5) / 4 - 20) * 255; const t = this.masks[area] ||= new THREE.DataTexture(d, N, N, THREE.RedFormat); t.image.data = d; t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; },
-  tick() { this.m.visible = World.area !== 'room' && (World.area !== 'quest' || !!Quest.L?.grass); if (this.masks[World.area]) this.mask.value = this.masks[World.area]; },
+  tick() { this.m.visible = World.area !== 'room' && (!terra() || !!terra().grass); if (this.masks[World.area]) this.mask.value = this.masks[World.area]; },
 };
 const GRASSCOL = `vec3 grassCol(vec2 p){ float b=nn(p*.28)*.6+nn(p*1.1)*.4; float d=nn(p*.6+9.);
   vec3 sp=mix(vec3(.13,.29,.045),vec3(.24,.42,.07),b), su=mix(vec3(.085,.21,.03),vec3(.19,.31,.05),b), au=mix(vec3(.19,.20,.045),vec3(.36,.27,.08),b), wi=mix(vec3(.18,.19,.09),vec3(.30,.27,.15),b);

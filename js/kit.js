@@ -47,7 +47,7 @@ bool gone(){ return mt.y>.5&&mt.y<1.5 ? mt.z<uSea.w*1.02+uSea.z*.22 : mt.y>2.5&&
 function bendify(m, key, o = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms || {});
-    s.vertexShader = `uniform float uBend; uniform vec3 uFocus; uniform vec4 uSea; attribute vec2 fx; attribute vec3 mt; varying float vGlow; varying vec3 vW,vMt; varying vec2 vS; varying float vTree;\n` + WIND + SWAY + (o.vhead || '') + s.vertexShader
+    s.vertexShader = `uniform float uBend; uniform vec3 uFocus; uniform vec4 uSea; attribute vec2 fx; attribute vec3 mt; varying float vGlow; varying vec3 vW,vMt; varying vec2 vS; varying float vTree; varying vec3 vB;\n` + WIND + SWAY + (o.vhead || '') + s.vertexShader
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvS=uv;' + (o.flat ? `vS*=vec2(${o.flat[1]});` : ''))
       .replace('#include <project_vertex>', `
         if(gone()) transformed=vec3(0.);
@@ -59,16 +59,17 @@ function bendify(m, key, o = {}) {
         bw.xyz = swayed(bw); ${o.vert || ''}
         vW = bw.xyz; vGlow = fx.x; vMt=${o.flat ? `vec3(${o.flat[0]}.,0.,.3)` : 'mt'}; vTree=fract(modelMatrix[3].x*.37+modelMatrix[3].z*.71);
         vec2 bd = bw.xz - uFocus.xz;
-        bw.y -= uBend * dot(bd, bd);
+        bw.y -= uBend * dot(bd, bd); vB = bw.xyz;
         vec4 mvPosition = viewMatrix * bw;
         gl_Position = projectionMatrix * mvPosition;`);
-    s.fragmentShader = `precision highp sampler2DArray; uniform float uT,uNight,uSnow,uWet,uRain; uniform vec4 uSea; uniform sampler2DArray uSurf; varying float vGlow; varying vec3 vW,vMt; varying vec2 vS; varying float vTree; float gRough,gMetal,gBump; vec4 gTex; vec3 gUp;\n` + LAMPS + NOISE + (o.head || '') + '\n' + s.fragmentShader;
+    s.fragmentShader = `precision highp sampler2DArray; uniform float uT,uNight,uSnow,uWet,uRain; uniform vec4 uSea; uniform sampler2DArray uSurf; varying float vGlow; varying vec3 vW,vMt; varying vec2 vS; varying float vTree; varying vec3 vB; uniform vec3 uMe; float gRough,gMetal,gBump; vec4 gTex; vec3 gUp;\n` + LAMPS + NOISE + (o.head || '') + '\n' + s.fragmentShader;
     if (o.basic) return;
     s.fragmentShader = s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         gUp=inverseTransformDirection(normalize(vNormal),viewMatrix); gMetal=0.; gBump=0.; gRough=.6; gTex=vec4(.5);
         ` + (o.color || `
         float L=floor(vMt.x+.5); int K=int(vMt.y+.5);
+        if(K>0&&K<3&&uMe.y>-5.){ vec3 e=uMe+vec3(0.,.55,0.)-cameraPosition,q=vB-cameraPosition; float l=length(e),t=dot(q,e)/l,r=length(q-e/l*t)*l/max(t,.1); if(t<l-.7&&smoothstep(.75,1.45,r)<fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))*.96+.03) discard; } // leaves between you and the camera thin out
         vec2 suv=vS+vMt.z*7.3; float str=1.,sc=1.;
         if(L<.5){ sc=.55; str=.45; gRough=.52; gBump=.35; } else if(L<1.5){ sc=.62; str=.95; gRough=.55; gBump=.7; } else if(L<2.5){ sc=.9; str=.9; gRough=.95; gBump=1.6; } else if(L<3.5){ sc=.55; str=.75; gRough=.85; gBump=1.1; }
         else if(L<4.5){ sc=2.; str=.9; gRough=.95; gBump=.8; } else if(L<5.5){ sc=.42; str=.9; gRough=.7; gBump=1.; } else if(L<10.5){ sc=.6; str=.9; gRough=.95; gBump=1.; }

@@ -85,8 +85,8 @@ const Space = {
   /* other players' planets hang at fixed places in the view, so they are always in sight */
   friends: new Map(), goal: null,
   setFriends(list) {
-    const ids = new Set(['king', ...list.map(f => f.peer)]); for (const k of [...this.friends.keys()]) if (!ids.has(k)) this.dropFriend(k);
-    for (const f of list) if (!this.friends.has(f.peer) && this.friends.size < 6) this.friends.set(f.peer, this.makeFriend(f));
+    const ids = new Set(['king', ...Object.keys(PLANETS), ...list.map(f => f.peer)]); for (const k of [...this.friends.keys()]) if (!ids.has(k)) this.dropFriend(k);
+    for (const f of list) if (!this.friends.has(f.peer) && this.friends.size < 9) this.friends.set(f.peer, this.makeFriend(f));
     for (const f of list) { const o = this.friends.get(f.peer); if (o) o.e.textContent = Net.nameOf(f.peer); }
   },
   dropFriend(k) { const o = this.friends.get(k); if (!o || this.goal?.peer === k) return; this.scene.remove(o.g); o.g.geometry.dispose(); o.e.remove(); this.friends.delete(k); },
@@ -99,11 +99,12 @@ const Space = {
     const trees = s.items.filter(i => i.a === 'yard' && ITEMS[i.k].tree).slice(0, 9); for (const i of trees) { const n = home.clone().add(new THREE.Vector3(i.x / 26, 0, i.z / 26 * .7)).normalize(); stand(n, t => { t.cyl(.04, .06, .2, DWOOD, 0, 0, 0, { n: 6 }); i.k === 'pine' ? t.cone(.17, .42, i.c, 0, .14, 0, { n: 8 }) : t.sph(.18, i.k === 'apple' ? '#7dcb52' : i.c, 0, .32, 0, { n: 9 }); }, 1, R + .1); }
     const g = k.mesh(MAT, false); this.scene.add(g); const e = document.createElement('button'); e.className = 'plabel'; e.onclick = () => flyTo(f.peer); document.body.append(e); return { g, e, f, sc: 0 };
   },
+  /* a phone has room for four planets, so there friends are only in the list */
   placeFriends(dt, c, rt, uv, fw, wide) {
-    const slots = wide ? [[12.8, 1.7], [-3.4, 8], [-5, -7.4], [-13, 8.4], [-12.6, -8], [4.6, 8.6]] : [[3.3, 4.9], [-3.3, 4.4], [3.4, .6], [-3.4, .2], [0, 5.4], [0, 7.4]], D = 30; let i = 0;
+    const slots = wide ? [[12.9, .6], [11.6, 6.9], [5.6, 8.2], [-2.5, 7.2], [-4.9, -7.2], [-12.4, -8.2], [-9.4, 8.6], [1.2, -8.8], [-14.6, 2]] : [[3.05, 4.9], [-3.05, 5.1], [-3.15, 1.75], [3.15, 1.6], [0, 5.6], [0, 5.6], [0, 5.6], [0, 5.6], [0, 5.6]], D = 30; let i = 0;
     for (const [k, o] of this.friends) {
       const [x, y] = slots[i++]; o.sc += (1 - o.sc) * Math.min(1, dt * 2.5); if (!(this.dive && this.goal)) { const a = wide ? c.aspect / 1.62 : 1; o.g.position.copy(c.position).addScaledVector(fw, D).addScaledVector(rt, x * clamp(a, .7, 1.25)).addScaledVector(uv, y + Math.sin(U.uT.value * .7 + i * 2) * .22); o.g.quaternion.copy(c.quaternion); o.g.rotateX(.12); o.g.rotateY(Math.sin(U.uT.value * .16 + i) * .45); }
-      o.g.scale.setScalar(o.sc * (wide ? 1 : .62) * (k === 'king' && !wide ? 1.12 : 1)); const v = o.g.position.clone().addScaledVector(uv, wide ? -2.45 : -1.5).project(c); o.e.hidden = !!this.dive; o.e.style.transform = `translate(${clamp((v.x + 1) / 2 * innerWidth, 60, innerWidth - 60)}px,${clamp((1 - v.y) / 2 * innerHeight, 8, innerHeight - 44)}px) translate(-50%,0)`;
+      const far = !wide && i > 4 && !(this.dive && this.goal?.peer === k); o.g.visible = !far; const fix = k === 'king' || PLANETS[k]; o.g.scale.setScalar(o.sc * (wide ? fix ? .92 : .8 : fix ? .64 : .62)); const v = o.g.position.clone().addScaledVector(uv, wide ? -2.45 : -1.5).project(c); o.e.hidden = !!this.dive || far; o.e.style.transform = `translate(${clamp((v.x + 1) / 2 * innerWidth, 60, innerWidth - 60)}px,${clamp((1 - v.y) / 2 * innerHeight, 8, innerHeight - 44)}px) translate(-50%,0)`;
     }
   },
   startDive(goal) { if (this.dive || busy || !$('#ask').hidden) return; this.goal = goal && this.friends.has(goal.peer) ? goal : null; this.visitCode = goal || null; this.c0 = this.cam.position.clone(); this.q0 = this.cam.quaternion.clone(); this.dive = .0001; this.d0 = this.dist; this.y0 = this.yaw; this.p0 = this.pitch; Sound.start(); Sound.play('whoosh'); },
@@ -126,7 +127,7 @@ const Space = {
     const G = this.dive && this.goal && this.friends.get(this.goal.peer);
     // idle framing: planet sits clear of the title
     const off = (1 - up) * clamp((this.dist - 9) / 12, 0, 1); if (wide) c.translateX(-off * this.dist * .13); else c.translateY(-off * this.dist * .16); 
-    if (G) { const t = ease(this.dive), to = G.g.position, a = this.c0.clone().sub(to), look = new THREE.Matrix4(); c.position.copy(to).add(a.setLength(mix(a.length(), this.goal.king ? 6.4 : 4.4, Math.min(1, t * t * 1.05)))); look.lookAt(c.position, to, new THREE.Vector3(0, 1, 0).applyQuaternion(this.q0)); c.quaternion.copy(this.q0).slerp(new THREE.Quaternion().setFromRotationMatrix(look), Math.min(1, t * 2.2)); }
+    if (G) { const t = ease(this.dive), to = G.g.position, a = this.c0.clone().sub(to), look = new THREE.Matrix4(); c.position.copy(to).add(a.setLength(mix(a.length(), this.goal.king || this.goal.world ? 6.4 : 4.4, Math.min(1, t * t * 1.05)))); look.lookAt(c.position, to, new THREE.Vector3(0, 1, 0).applyQuaternion(this.q0)); c.quaternion.copy(this.q0).slerp(new THREE.Quaternion().setFromRotationMatrix(look), Math.min(1, t * 2.2)); }
     c.updateMatrixWorld();
     const rt = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 0), uv = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 1), fw = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 2).negate();
     this.sun.position.copy(rt).multiplyScalar(-9).addScaledVector(uv, 8).addScaledVector(fw, -9);

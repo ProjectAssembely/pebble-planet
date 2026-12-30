@@ -39,7 +39,7 @@ const COURT = [
 ];
 const folk = id => VILLAGERS.find(v => v.id === id) || COURT.find(v => v.id === id);
 /* which shared place you are in, if any: 'village', 'king' or '' */
-const abroad = () => visit?.npc ? folk(visit.npc)?.land || 'village' : ['village', 'king', 'quest'].includes(World.area) ? World.area : '';
+const abroad = () => visit?.npc ? folk(visit.npc)?.land || 'village' : (PLANETS[World.area] || ['village', 'king', 'quest'].includes(World.area)) ? World.area : '';
 
 const King = {
   ready: false, F: { peer: 'king', king: 1, name: 'The king' },
@@ -89,7 +89,7 @@ const King = {
     const D = [['pine', -11, -5, '#3fa67c'], ['pine', 10, -6, '#3fa67c'], ['oak', 13, -5, LEAF], ['startree', 9, 9, '#ff9ec4'], ['apple', 12, 7, '#ff9a7a'], ['apple', -11, 8, '#ff9a7a'], ['goldlion', -5, -3, GOLD], ['goldlion', 4, -3, GOLD], ['post', -4, 3, '#4a4f5a'], ['post', 3, 3, '#4a4f5a'], ['post', -3, 8, '#4a4f5a'], ['post', 2, 8, '#4a4f5a'], ['post', -3, 13, '#4a4f5a'], ['post', 2, 13, '#4a4f5a'], ['post', 6, 0, '#4a4f5a'], ['post', -7, 2, '#4a4f5a'], ['hedge', -7, -2, LEAF2], ['hedge', -8, -2, LEAF2], ['hedge', 6, -2, LEAF2], ['hedge', 7, -2, LEAF2], ['tulips', -5, 3, '#ff7d6b'], ['tulips', 10, 3, '#ffd95a']];
     for (const [id, x, z, col] of D) { const d = ITEMS[id], o = itemMesh(id, col); o.position.set(x + d.w / 2, 0, z + d.d / 2); g.add(o); if (d.light) { const q = glowDisc(5 * d.light); q.position.set(x + .5, .07, z + .5); g.add(q); } if (!d.soft) SOLID_K.push({ x, z, w: d.w, d: d.d }); }
     for (const x of [-1.6, 1.6]) { const q = glowDisc(5); q.position.set(x, .07, -2.6); g.add(q); } Court.build(g, k); g.add(k.mesh());
-    for (const v of COURT) { const P = Village.npc[v.id] = makeNpc(v.look); P.v = v; P.path = []; P.wait = 3; g.add(P.g); put(P, v.door.x + v.spot[0], v.door.z + v.spot[1], 0); P.g.visible = !v.indoor; }
+    for (const v of COURT) if (v.land === 'king') { const P = Village.npc[v.id] = makeNpc(v.look); P.v = v; P.path = []; P.wait = 3; g.add(P.g); put(P, v.door.x + v.spot[0], v.door.z + v.spot[1], 0); P.g.visible = !v.indoor; }
     Grass.paint('king', (x, z) => pave(x, z) || x > -8.8 && x < 8.8 && z < -3.6 && z > -13 || Math.hypot(x - px, z - pz) < 1.25 || Math.hypot(x - gx, z - gz) < 1.7 || Math.abs(x) < 1 && z > 14 || HOMES.some(v => x > v.at.x - .05 && x < v.at.x + v.at.w + .05 && z > v.at.z - .05 && z < v.at.z + v.at.d + .05) ? 0 : x > PEN.x && x < PEN.x + PEN.w && z > PEN.z && z < PEN.z + PEN.d ? .3 : 1);
   },
   /* the throne hall is far bigger than a cottage, so the room itself changes size */

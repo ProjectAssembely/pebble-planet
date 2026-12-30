@@ -211,6 +211,7 @@ async function sail(to, quick) {
 const LOOK = { hair: '#7a4a35', trim: '#ff7d6b', suit: '#fff6e2', hat: 'none' }, HATS = [['none', 'No hat'], ['straw', 'Straw hat'], ['bow', 'Big bow'], ['cap', 'Cap'], ['crown', 'Flower crown'], ['beanie', 'Beanie']];
 const HAIRS = ['#7a4a35', '#3b2f3a', '#e0a24a', '#b5533c', '#ff9ec4', '#8d6bc4', '#4a8f8a', '#5bb8f0', '#e9e3d8'];
 function hatKit(k, h, c) {
+  if (HATSHOP[h]) return planetHat(k, h, c);
   if (h === 'straw') { k.cyl(.58, .6, .045, '#f0cf83', 0, .6, -.08, { rx: -.16, r: .015, n: 26 }); k.cyl(.32, .4, .22, '#f0cf83', 0, .62, -.09, { rx: -.16, r: .08 }); k.cyl(.395, .405, .06, c, 0, .64, -.09, { rx: -.16, r: .01 }); }
   if (h === 'bow') { for (const s of [-1, 1]) k.sph(.17, c, s * .16, .86, 0, { sy: .75, sz: .5, rz: s * .45, n: 12 }); k.sph(.07, lt(c, .4), 0, .85, .04, { n: 9 }); }
   if (h === 'cap') { k.sph(.47, c, 0, .44, -.07, { sy: .82, rx: -.2, n: 22 }); k.cyl(.27, .27, .04, dk(c, .85), 0, .55, .36, { sz: .9, rx: .1, r: .015 }); k.star(.08, .03, GOLD, 0, .66, .36, { rx: -.5 }); }
@@ -222,7 +223,7 @@ function hatKit(k, h, c) {
 function dressMe() { const n = makePlayer({ ...LOOK, ...own().look }); me.g.remove(me.body); me.body.traverse(o => o.geometry?.dispose()); me.g.add(n.body); for (const k of ['body', 'torso', 'head', 'lids', 'arms', 'legs', 'tools', 'hold']) me[k] = n[k]; }
 function wardrobe() {
   const l = { ...LOOK, ...own().look }, row = (n, k, cs) => `<div><b>${n}</b><div class="sws">${cs.map(c => `<button class="sw${l[k] === c ? ' on' : ''}" style="--c:${c}" data-look="${k}" data-v="${c}" aria-label="${n} ${c}"></button>`).join('')}</div></div>`;
-  $('#wdBody').innerHTML = row('Hair', 'hair', HAIRS) + row('Suit', 'suit', ['#fff6e2', ...SWATCH.filter(c => c !== '#fffaf0' && c !== '#c98f5a')]) + row('Boots and trim', 'trim', SWATCH) + `<div><b>Hat</b><div class="styles">${HATS.filter(([v]) => (v !== 'royal' || own().knight >= 3) && (v !== 'explorer' || Quest.all()) || l.hat === v).map(([v, n]) => `<button class="chip${l.hat === v ? ' on' : ''}" data-look="hat" data-v="${v}">${n}</button>`).join('')}</div></div>`; $('#wardrobe').hidden = false; document.body.classList.add('dressing'); me.face = 0;
+  $('#wdBody').innerHTML = row('Hair', 'hair', HAIRS) + row('Suit', 'suit', ['#fff6e2', ...SWATCH.filter(c => c !== '#fffaf0' && c !== '#c98f5a')]) + row('Boots and trim', 'trim', SWATCH) + `<div><b>Hat</b><div class="styles">${HATS.filter(([v]) => (v !== 'royal' || own().knight >= 3) && (v !== 'explorer' || Quest.all()) && (!HATSHOP[v] || own().hats?.[v]) || l.hat === v).map(([v, n]) => `<button class="chip${l.hat === v ? ' on' : ''}" data-look="hat" data-v="${v}">${n}</button>`).join('')}</div></div>`; $('#wardrobe').hidden = false; document.body.classList.add('dressing'); me.face = 0;
 }
 /* four characters that tell other players how you look */
 const LookCode = {

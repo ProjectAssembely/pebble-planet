@@ -47,7 +47,7 @@ const Sky = {
   weatherNow() { const w = own().sky?.weather; if (WEATHERS.includes(w)) return w; const r = rng(Math.floor(Date.now() / 420000) * 77 + 5)(); return r < .44 ? 'clear' : r < .72 ? 'cloudy' : r < .93 ? 'rain' : 'storm'; }, // changes every seven minutes
   tick(dt) {
     const snap = this.first ? 1 : 0, go = (k, to, sp) => this[k] += (to - this[k]) * (snap || 1 - Math.exp(-dt * sp)); this.first = false;
-    const Q = World.area === 'quest' && Quest.L?.sky, se = this.season = Q ? Q.se : this.seasonNow(), we = this.weather = Q ? Q.we : this.weatherNow(), win = se === 'winter', bad = we === 'rain' || we === 'storm';
+    const Q = terra()?.sky, se = this.season = Q ? Q.se : this.seasonNow(), we = this.weather = Q ? Q.we : this.weatherNow(), win = se === 'winter', bad = we === 'rain' || we === 'storm';
     go('cloud', { clear: .22, cloudy: .74, rain: .95, storm: 1 }[we], .5); go('dark', { clear: 0, cloudy: .28, rain: .72, storm: 1 }[we], .5); go('rain', bad && !win ? we === 'storm' ? 1 : .6 : 0, .6); go('snow', Q ? Q.snow || 0 : bad && win ? we === 'storm' ? 1 : .55 : 0, .6);
     go('ground', win ? 1 : 0, .7); go('wet', bad && !win ? 1 : 0, bad ? .35 : .09); go('wind', { clear: .34, cloudy: .6, rain: .8, storm: 1.55 }[we] + (se === 'autumn' ? .18 : 0), .5);
     SEASONS.forEach((s, i) => { const v = U.uSea.value, k = 'xyzw'[i]; v[k] += ((s === se ? 1 : 0) - v[k]) * (snap || 1 - Math.exp(-dt * .9)); });
