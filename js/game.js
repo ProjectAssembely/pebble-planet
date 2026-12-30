@@ -204,6 +204,7 @@ let marks = []; function mark(x, z) { const k = new Kit(); k.tor(.42, .03, WHITE
 const keys = {}; let doing = null;
 function meUpdate(dt) {
   const p = me.g.position, inn = World.area === 'room', a = World.area; if (Fishing.on) { me.speed = 0; if (Fishing.on.st !== 'reel' && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => keys[k])) Fishing.stop(); else return; } if (me.holdT > 0) { me.holdT -= dt; if (me.holdT <= 0) { me.hold.clear(); act(me, null); } me.speed = 0; return; }
+  if (Boat.on) return Boat.steer(dt);
   if (busy || talk.on || Library.up() || !$('#wardrobe').hidden || !$('#petShop').hidden) { me.speed = 0; return; }
   let x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), z = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
   if (x || z) {
@@ -223,7 +224,7 @@ function goTo(goal, then) { const p = me.g.position, q = findPath(World.area, p.
 /* ---------- moving between places ---------- */
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function wipe(kind, mid) { busy = true; const w = $('#wipe'); w.className = kind + ' in'; await wait(calm ? 150 : 620); await mid(); w.className = kind + ' out'; await wait(calm ? 150 : 620); w.className = ''; busy = false; }
-function setArea(a) { flushJobs(World.area); if (place) cancelPlace(); select(null); World.area = a; for (const k of ['yard', 'room', 'village', 'king']) World[k].visible = a === k; if (a === 'yard' || a === 'king') World[a].add(World.rocket); chrome(); World[a].add(me.g); pan.set(0, 0, 0); tool = null; mode = null; me.path = []; me.todo = []; me.then = null; clearMarks(); act(me, null); World.zoom = 1; if (a === 'yard' && pip.area === 'room') { pip.area = 'yard'; World.yard.add(pip.g); const h = home(); put(pip, h.x, h.z, .4); } drawer(); hud(); }
+function setArea(a) { flushJobs(World.area); if (place) cancelPlace(); select(null); World.area = a; for (const k of ['yard', 'room', 'village', 'king']) World[k].visible = a === k; if (a === 'yard' || a === 'king') World[a].add(World.rocket); Boat.place(a); chrome(); World[a].add(me.g); pan.set(0, 0, 0); tool = null; mode = null; me.path = []; me.todo = []; me.then = null; clearMarks(); act(me, null); World.zoom = 1; if (a === 'yard' && pip.area === 'room') { pip.area = 'yard'; World.yard.add(pip.g); const h = home(); put(pip, h.x, h.z, .4); } drawer(); hud(); }
 /* which buttons make sense where you are */
 function chrome() { const c = document.body.classList, away = !!abroad(); c.toggle('away', away); $('#villageBtn').hidden = !!visit && !visit.npc; $('#vbT').textContent = away ? 'Home' : 'Village'; $('#villageBtn').setAttribute('aria-label', away ? 'Go home' : 'Go to the village'); }
 function enterHouse() { if (busy) return; Sound.play('pick'); wipe('iris', () => { setArea('room'); put(me, 0, RZ - 1.2, Math.PI); World.camera(0, me.g.position, true); }); }
@@ -234,7 +235,7 @@ function beginVisit(f) { save(); mine = S; visit = f; loadState(Heist.state(f));
 function endVisit() { if (!visit) return; visit = null; King.hall(false); const s = mine; mine = null; loadState(s); document.body.classList.remove('visiting'); chrome(); }
 function refreshVisit(f) { visit = f; const s = Heist.state(f); s.tod = S.tod; $('#visitName').textContent = f.name; if (Planet.encode(s) === Planet.encode(S)) return; loadState(s); $('#visitName').textContent = f.name; unstick(); }
 /* the Space button: works from anywhere, inside or out */
-async function leavePlanet() { if (busy || talk.on || inSpace || Police.on && Math.hypot(me.g.position.x - PAD.x - 1, me.g.position.z - PAD.z - 1) > 3.2 && Police.blocked()) return; if (place) cancelPlace(); select(null); $('#market').hidden = true; mode = null; tool = null; drawer(); const base = abroad() === 'king' ? 'king' : 'yard'; if (World.area !== base || Math.hypot(me.g.position.x - PAD.x - 1, me.g.position.z - PAD.z - 1) > 5) await wipe('iris', () => { if (visit?.npc) endVisit(); if (World.area !== base) setArea(base); me.path = []; me.todo = []; me.then = null; doing = null; clearMarks(); act(me, null); put(me, PAD.x + 1, PAD.z + 2.5, Math.PI); pan.set(0, 0, 0); World.camera(0, me.g.position, true); }); blastOff(); }
+async function leavePlanet() { if (busy || talk.on || inSpace || Police.on && Math.hypot(me.g.position.x - PAD.x - 1, me.g.position.z - PAD.z - 1) > 3.2 && Police.blocked()) return; if (place) cancelPlace(); select(null); $('#market').hidden = true; mode = null; tool = null; drawer(); const base = abroad() === 'king' ? 'king' : 'yard'; if (World.area !== base || Math.hypot(me.g.position.x - PAD.x - 1, me.g.position.z - PAD.z - 1) > 5) await wipe('iris', () => { Boat.place(World.area); if (visit?.npc) endVisit(); if (World.area !== base) setArea(base); me.path = []; me.todo = []; me.then = null; doing = null; clearMarks(); act(me, null); put(me, PAD.x + 1, PAD.z + 2.5, Math.PI); pan.set(0, 0, 0); World.camera(0, me.g.position, true); }); blastOff(); }
 async function land(skip) {
   const goal = Space.visitCode; started = true; await wipe('cloud', async () => { inSpace = false; document.body.className = 'play'; if (goal?.king) { King.build(); setArea('king'); } else if (World.area !== 'yard') setArea('yard'); if (goal && !goal.king) beginVisit(Net.friends.get(goal.peer) || goal); const x = PAD.x + 1, z = PAD.z + 1; me.g.visible = false; put(me, x, z + 1.4, 0); World.zoom = 1.5; pan.set(0, 0, 0); World.camera(0, me.g.position, true); cine = { t: 0, up: 0 }; World.rocket.flame.visible = true; });
   Net.enter(spot());
@@ -267,7 +268,7 @@ function basketPop() { const b = $('#basketBtn'); b.classList.remove('bump'); vo
 function jobChip() { const n = jobs.length; $('#jobs').hidden = !n; $('#jobs').textContent = n === 1 ? 'Pip has 1 job' : 'Pip has ' + n + ' jobs'; }
 const swatches = (cur, act, id = '') => SWATCH.map(c => `<button class="sw${c === cur ? ' on' : ''}" style="--c:${c}" data-act="${act}" data-v="${c}" data-id="${id}" aria-label="Colour ${c}"></button>`).join('');
 const chips = (list, cur, act, id = '') => list.map(([v, n]) => `<button class="chip${v === cur ? ' on' : ''}" data-act="${act}" data-v="${v}" data-id="${id}">${n}</button>`).join('');
-function setMode(m) { if (visit || abroad()) return; mode = mode === m ? null : m; tool = mode === 'farm' ? (tool || 'radish') : null; if (place) cancelPlace(); select(null); Sound.play('tap'); drawer(); }
+function setMode(m) { if (visit || abroad() || Boat.on) return; mode = mode === m ? null : m; tool = mode === 'farm' ? (tool || 'radish') : null; if (place) cancelPlace(); select(null); Sound.play('tap'); drawer(); }
 function drawer() {
   const e = $('#drawer'), a = World.area; document.querySelectorAll('#dock [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); $('#dock [data-mode=farm]').hidden = a === 'room'; e.hidden = !mode || !!place; if (e.hidden) return;
   const old = e.querySelector('.cards'), keep = e.dataset.k === mode + a + tab[mode + a] ? old?.scrollLeft : 0; let h = '';
@@ -327,7 +328,7 @@ let near = null, nearK = '', moved = false; // the rocket is only offered once y
 function nearby() {
   if (me.speed) moved = true; if (busy) moved = false;
   if (Fishing.on) { const st = Fishing.on.st; near = st === 'bite' ? { t: 'Pull!', go: () => Fishing.pull() } : st === 'wait' ? { t: 'Reel in', go: () => Fishing.pull() } : null; }
-  else if (busy || talk.on || place || me.holdT > 0 || !$('#wardrobe').hidden || Library.up() || !$('#petShop').hidden || !$('#petPanel').hidden) near = null; else { const p = me.g.position, D = (x, z) => Math.hypot(p.x - x, p.z - z); near = null;
+  else if (busy || talk.on || place || me.holdT > 0 || !$('#wardrobe').hidden || Library.up() || !$('#petShop').hidden || !$('#petPanel').hidden) near = null; else if (Boat.on) near = Boat.near(); else { const p = me.g.position, D = (x, z) => Math.hypot(p.x - x, p.z - z); near = null;
     const N = abroad() && Village.near();
     if (World.area === 'room') { if (D(0, RZ - .5) < 1.3) near = { t: 'Go outside', go: leaveHouse }; if (N && !near) near = { t: 'Talk to ' + N.v.n, go: () => talkTo(N) }; }
     else if (World.area === 'village') { const v = VILLAGERS.find(v => D(v.door.x, v.door.z - .2) < .95); near = N ? { t: 'Talk to ' + N.v.n, go: () => talkTo(N) } : v ? { t: 'Visit the ' + v.place.toLowerCase(), go: () => enterNpc(v) } : D(DOCK.x, DOCK.z + 1.4) < 1.6 ? { t: 'Sail home', go: () => sail('yard') } : null; }
@@ -337,7 +338,8 @@ function nearby() {
     if (!near && pip.area === World.area && !job && D(pip.g.position.x, pip.g.position.z) < 1.7) near = { t: 'Talk to Pip', go: chat };
     if (!near && !visit && World.area === 'yard') { let b = 1.5, q; for (const o of S.plots) { const d = D(o.x + .5, o.z + .5), v = PV[ck(o.x, o.z)]; if (o.c && d < b && (v?.dry || stageOf(o) === 3)) { b = d; q = o; } } if (q && !me.todo.length && !doing) near = { t: (stageOf(q) === 3 ? 'Pick ' : 'Water ') + CROPS[q.c].n.toLowerCase(), go: () => farmAt(q.x, q.z) }; } }
   if (!near && !busy && !talk.on && !place && !Library.up() && Library.shelf()) near = { t: 'Read a book', go: () => Library.open() };
-  if (!near && !Library.up() && !Fishing.on && !busy && !talk.on && !place && !(me.holdT > 0) && !me.todo.length && !doing && $('#petPanel').hidden && $('#petShop').hidden) { const q = Fishing.spot() ? null : Pets.near(); near = q ? { t: q.n + ' ' + (Pets.mood(q) < .3 ? Pets.feel(q) : 'the ' + PETS[q.k].n.toLowerCase()), go: () => Pets.panel(q.id) } : Fishing.spot() ? { t: 'Fish here', go: () => Fishing.start() } : null; }
+  if (!near && !busy && !talk.on && !place && !Fishing.on && !(me.holdT > 0) && $('#petPanel').hidden && $('#market').hidden) near = Boat.board();
+  if (!near && !Library.up() && !(Boat.on && Boat.v > 2.2) && !Fishing.on && !busy && !talk.on && !place && !(me.holdT > 0) && !me.todo.length && !doing && $('#petPanel').hidden && $('#petShop').hidden) { const q = Fishing.spot() ? null : Pets.near(); near = q ? { t: q.n + ' ' + (Pets.mood(q) < .3 ? Pets.feel(q) : 'the ' + PETS[q.k].n.toLowerCase()), go: () => Pets.panel(q.id) } : Fishing.spot() ? { t: 'Fish here', go: () => { Boat.v = 0; Boat.to = Boat.ptr = null; Fishing.start(); } } : null; }
   if (!busy && !talk.on && !place && !(me.holdT > 0) && !Library.up() && $('#ask').hidden) near = Heist.suspect() || (!near || near.t.startsWith('Talk to Pip') ? Heist.near() : null) || near; if (Heist.work) near = null;
   const k = near?.t || ''; if (k !== nearK) { nearK = k; $('#act').classList.toggle('now', k === 'Pull!'); $('#act').hidden = !k; $('#actT').textContent = k; }
 }
@@ -348,6 +350,7 @@ const pan = new THREE.Vector3(), ptr = new Map(); let down = null, pinch = 0;
 const cv = $('#view');
 function solids(x, y, z) {
   const pt = Pets.hit(x, y, z); if (pt) return pt;
+  if (Boat.here() && y > -.7 && y < 1.4 && Math.hypot(x - Boat.x, z - Boat.z) < 1.2) return { mine: 1 };
   if (abroad()) { for (const id in Village.npc) { const P = Village.npc[id], p = P.g.position; if (Village.here(id) && Math.hypot(x - p.x, z - p.z) < .45 && y < 1.5 && y > 0) return { npc: P }; } if (World.area === 'king') return y > 0 && inRect(CASTLE, x, z) ? { house: COURT[0] } : Math.hypot(x - PAD.x - 1, z - PAD.z - 1) < .6 && y > 0 && y < 2.8 ? 'rocket' : null; if (World.area === 'village') { const h = y > 0 && SOLID_V.find(q => q.v && y < q.h && inRect(q, x, z)); return h ? { house: h.v } : Math.abs(x - 1) < 1.6 && z > 14.6 && z < 19 && y > -.3 && y < .6 ? { boat: 1 } : null; } }
   if (World.area === 'yard' && !visit && x > 1 && x < 2.6 && z > 15.6 && z < 18.8 && y > -.5 && y < 1.5) return { boat: 1 };
   const a = World.area, i = Math.floor(x), j = Math.floor(z);
@@ -357,12 +360,13 @@ function solids(x, y, z) {
   return null;
 }
 function tapWorld(px, py) {
-  if (busy || talk.on || Library.up() || !$('#petShop').hidden || !$('#wardrobe').hidden) return; if (Fishing.on) return Fishing.pull(); const h = World.pick(px, py, place || tool ? null : solids); if (sel) { select(null); if (!h?.hit) return; } if (!h) return; const x = Math.floor(h.x), z = Math.floor(h.z);
+  if (busy || talk.on || Library.up() || !$('#petShop').hidden || !$('#wardrobe').hidden) return; if (Fishing.on) return Fishing.pull(); if (Boat.on) return; const h = World.pick(px, py, place || tool ? null : solids); if (sel) { select(null); if (!h?.hit) return; } if (!h) return; const x = Math.floor(h.x), z = Math.floor(h.z);
   if (tool && World.area === 'yard') { farmAt(x, z); return; }
   if (h.wall) { if (visit) return; const i = at('room', 'w' + x, 0).wall; if (i && Math.abs(h.y - 2) < .9) select(i); return; }
   if (!h.hit && !tool && !visit && World.area !== 'room' && shore(h.x, h.z) > 2.2 && !onJetty(h.x, h.z)) return goTo((a, b) => { const X = a + .5, Z = b + .5; return shore(X, Z) > .9 && !onJetty(X, Z) && Math.hypot(X - h.x, Z - h.z) < 1.2 + shore(h.x, h.z); }, () => Fishing.start(h.x, h.z));
   if (h.hit?.pet) { const P = Pets.P.get(h.hit.pet.id), q = P.g.position, id = h.hit.pet.id, open = () => Pets.panel(id); P.path = []; P.wait = 4; return Math.hypot(q.x - me.g.position.x, q.z - me.g.position.z) < 1.8 ? open() : goTo((a, b) => Math.hypot(a + .5 - q.x, b + .5 - q.z) < 1.5, open); }
   if (h.hit?.npc) { const P = h.hit.npc, q = P.g.position; return goTo((a, b) => Math.hypot(a + .5 - q.x, b + .5 - q.z) < 1.7, () => talkTo(P)); }
+  if (h.hit?.mine) return Boat.walkTo();
   if (h.hit?.house) { const v = h.hit.house; return goTo((a, b) => Math.hypot(a + .5 - v.door.x, b + .5 - v.door.z) < .8, () => enterNpc(v)); }
   if (h.hit?.boat) return goTo((a, b) => b === 15 && (a === 0 || a === -1), () => sail(World.area === 'yard' ? 'village' : 'yard'));
   if (h.hit === 'house') return goTo((a, b) => b === HOUSE.z + HOUSE.d && (a === 0 || a === -1), enterHouse);
@@ -374,14 +378,14 @@ function tapWorld(px, py) {
   if (World.area === 'room' && z >= RZ - 1 && Math.abs(h.x) < 1) return goTo((a, b) => b === RZ - 1 && (a === 0 || a === -1), leaveHouse);
   pan.set(0, 0, 0); if (walkable(World.area, x, z)) { goTo((a, b) => a === x && b === z); if (me.path.length) me.path[me.path.length - 1] = { x: clamp(h.x, x + .25, x + .75), z: clamp(h.z, z + .25, z + .75) }; World.fx.burst(h.x, .05, h.z, ['#ffffff'], 6, { up: .8, sp: 1, g: 2, size: .06, life: .4 }); }
 }
-cv.addEventListener('pointerdown', e => { Sound.start(); cv.focus(); ptr.set(e.pointerId, e); try { cv.setPointerCapture(e.pointerId); } catch { } down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, drag: false }; if (place && e.pointerType !== 'mouse') { const h = World.pick(e.clientX, e.clientY); if (h) aim(h); } });
+cv.addEventListener('pointerdown', e => { Sound.start(); cv.focus(); ptr.set(e.pointerId, e); try { cv.setPointerCapture(e.pointerId); } catch { } down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, drag: false }; if (Boat.on && !Fishing.on && ptr.size === 1 && !talk.on) Boat.point(e); if (place && e.pointerType !== 'mouse') { const h = World.pick(e.clientX, e.clientY); if (h) aim(h); } });
 cv.addEventListener('pointermove', e => {
   if (ptr.has(e.pointerId)) ptr.set(e.pointerId, e); if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) { if (inSpace) Space.want -= (d - pinch) * .05; else World.zoom = clamp(World.zoom * pinch / d, .6, 1.6); } pinch = d; if (down) down.drag = true; return; }
   if (place && !(down && e.pointerType === 'mouse' && down.drag)) { const h = World.pick(e.clientX, e.clientY); if (h) aim(h); }
-  if (down) { const dx = e.clientX - down.lx, dy = e.clientY - down.ly; if (!down.drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.drag = true; if (down.drag) { if (inSpace) { if (!Space.dive) { Space.held = true; Space.yaw -= dx * .006; Space.pitch = clamp(Space.pitch + dy * .005, -.5, 1.1); Space.vy = clamp(-dx * .1, -1.5, 1.5); } } else if (!(place && e.pointerType !== 'mouse')) { const k = .022 * World.zoom; pan.x = clamp(pan.x - dx * k, -14, 14); pan.z = clamp(pan.z - dy * k * 1.3, -14, 14); } } down.lx = e.clientX; down.ly = e.clientY; }
+  if (down) { const dx = e.clientX - down.lx, dy = e.clientY - down.ly; if (!down.drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.drag = true; if (down.drag) { if (inSpace) { if (!Space.dive) { Space.held = true; Space.yaw -= dx * .006; Space.pitch = clamp(Space.pitch + dy * .005, -.5, 1.1); Space.vy = clamp(-dx * .1, -1.5, 1.5); } } else if (Boat.on) { if (Boat.ptr) Boat.point(e); } else if (!(place && e.pointerType !== 'mouse')) { const k = .022 * World.zoom; pan.x = clamp(pan.x - dx * k, -14, 14); pan.z = clamp(pan.z - dy * k * 1.3, -14, 14); } } down.lx = e.clientX; down.ly = e.clientY; }
   else if (!place && !inSpace && e.pointerType === 'mouse') { const n = performance.now(); if (n - (hover || 0) > 90) { hover = n; const h = World.pick(e.clientX, e.clientY, tool ? null : solids); cv.style.cursor = h && (h.hit || h.wall && Math.abs(h.y - 2) < .9 && at('room', 'w' + Math.floor(h.x), 0).wall || at(World.area, Math.floor(h.x), Math.floor(h.z)).plot) ? 'pointer' : tool ? 'crosshair' : 'default'; } }
 });
-const up = e => { ptr.delete(e.pointerId); pinch = 0; Space.held = false; const d = down; if (ptr.size) return; down = null; if (!d || d.drag || e.type === 'pointercancel') return; if (inSpace) { const v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), r = new THREE.Raycaster(); r.setFromCamera(v, Space.cam); for (const [k, o] of Space.friends) if (r.ray.distanceToPoint(o.g.position) < 2.3 * o.g.scale.x) return flyTo(k); if (r.ray.distanceToPoint(new THREE.Vector3()) < 7) Space.startDive(); return; } if (place) { if (e.pointerType === 'mouse') { const h = World.pick(e.clientX, e.clientY); if (h) aim(h); confirmPlace(); } return; } tapWorld(e.clientX, e.clientY); };
+const up = e => { ptr.delete(e.pointerId); pinch = 0; Space.held = false; Boat.release(); const d = down; if (ptr.size) return; down = null; if (!d || d.drag || e.type === 'pointercancel') return; if (inSpace) { const v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), r = new THREE.Raycaster(); r.setFromCamera(v, Space.cam); for (const [k, o] of Space.friends) if (r.ray.distanceToPoint(o.g.position) < 2.3 * o.g.scale.x) return flyTo(k); if (r.ray.distanceToPoint(new THREE.Vector3()) < 7) Space.startDive(); return; } if (place) { if (e.pointerType === 'mouse') { const h = World.pick(e.clientX, e.clientY); if (h) aim(h); confirmPlace(); } return; } tapWorld(e.clientX, e.clientY); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); if (inSpace) Space.want += clamp(e.deltaY, -120, 120) * .035; else { World.zoomTo = null; World.zoom = clamp(World.zoom * Math.exp(clamp(e.deltaY, -120, 120) * .001), .6, 1.6); } }, { passive: false });
 addEventListener('keydown', e => {
@@ -402,7 +406,7 @@ function hourNow() { if (S.tod === 'day') return 12; if (S.tod === 'dawn') retur
 function tick(dt, now) {
   U.uT.value += dt; Net.tick(dt); Heist.tick(dt); Police.tick(dt); talkUpdate(dt); Thumbs.step();
   if (inSpace) { Sky.tick(dt); Store.push(now); if (!$('#ask').hidden) for (const k in keys) keys[k] = false; const x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), y = (keys.q ? 1 : 0) - (keys.z ? 1 : 0), th = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0); if (!busy && Space.update(dt, { x, y, thrust: th })) land(); document.body.classList.toggle('diving', Space.dive > 0); return; }
-  growPlots(Date.now()); meUpdate(dt); pipUpdate(dt, now); animPerson(me, dt); animPerson(pip, dt); Village.tick(dt); Fishing.tick(dt); Pets.tick(dt);
+  growPlots(Date.now()); meUpdate(dt); pipUpdate(dt, now); animPerson(me, dt); animPerson(pip, dt); Village.tick(dt); Boat.tick(dt); Fishing.tick(dt); Pets.tick(dt);
   for (const k in Village.boats) { const b = Village.boats[k]; if (sailing?.b !== b) { b.position.y = -.62 + Math.sin(U.uT.value * 1.4) * .04; b.rotation.z = Math.sin(U.uT.value * 1.1) * .035; } }
   if (sailing) { sailing.b.position.z += dt * 2.6; me.g.position.set(sailing.b.position.x, sailing.b.position.y + .24, sailing.b.position.z - .1); }
   for (const id in V) { const v = V[id]; if (v.pop < 1) { v.pop = Math.min(1, v.pop + dt * 2.6); const e = v.pop, b = Math.sin(e * 3.14 * 2.5) * (1 - e) * .22; v.g.scale.set(1 + b, 1 - b, 1 + b); } if (v.squash > 0) { v.squash = Math.max(0, v.squash - dt * 5); const b = Math.sin(v.squash * 3.14) * .07; v.g.scale.set(1 + b, 1 - b, 1 + b); } const s = v.m?.getObjectByName?.('spin'); if (s) s.rotation.z += dt * .9; if (!v.i.ok && v.site) v.ghost.visible = true; }
@@ -419,7 +423,7 @@ function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 100
 const autoLevel = () => matchMedia('(pointer: coarse)').matches ? 1 : 2;
 function boot(d) {
   const sv = Store.local(); if (sv) S = sv; Gfx.level = S.sky?.gfx ? S.sky.gfx - 1 : autoLevel();
-  World.init(S.house); World.yard.add(me.g, pip.g); const h = home(); put(pip, h.x, h.z, .4); put(me, 0, 2, 0); loadState(S); if (S.look) dressMe(); Space.init(); King.sky(); chrome(); size(); addEventListener('resize', size); document.body.className = 'space'; $('#load').hidden = true; Store.connect(); $('#nameIn').value = S.name || ''; nearbyList(); Net.connect();
+  World.init(S.house); World.yard.add(me.g, pip.g); const h = home(); put(pip, h.x, h.z, .4); put(me, 0, 2, 0); loadState(S); if (S.look) dressMe(); Space.init(); King.sky(); Boat.place('yard'); chrome(); size(); addEventListener('resize', size); document.body.className = 'space'; $('#load').hidden = true; Store.connect(); $('#nameIn').value = S.name || ''; nearbyList(); Net.connect();
   if (d?.play) { started = true; inSpace = false; document.body.className = 'play'; if (d.area === 'room') { setArea('room'); put(me, 0, 1, 0); } World.camera(0, me.g.position, true); drawer(); hud(); }
   if (!window.__manual) requestAnimationFrame(loop);
 }

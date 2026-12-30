@@ -45,7 +45,7 @@ function fishModel(k, id, y = 0, s = 1) {
 const produce = (q, k, y, s) => FISH[k] ? fishModel(q, k, y, s * 1.15) : cropProduce(q, k, y, s);
 
 const isNight = () => { const h = hourNow(); return h < 5.8 || h > 18.6; };
-function bites(at) { const se = String(SEASONS.indexOf(Sky.season)), n = isNight(), wet = Sky.weather === 'rain' || Sky.weather === 'storm'; return Object.keys(FISH).filter(k => { const f = FISH[k]; return (f.at === at || f.at === 'any') && (!f.se || f.se.includes(se)) && (!f.when || (f.when === 'night') === n) && (!f.wx || wet); }); }
+function bites(at) { const se = String(SEASONS.indexOf(Sky.season)), n = isNight(), wet = Sky.weather === 'rain' || Sky.weather === 'storm'; return Object.keys(FISH).filter(k => { const f = FISH[k]; return (f.at === at || f.at === 'any' || at === 'deep' && f.at === 'sea' && f.sell > 8) && (!f.se || f.se.includes(se)) && (!f.when || (f.when === 'night') === n) && (!f.wx || wet); }); }
 function hookOne(at) { const L = bites(at); let t = L.reduce((a, k) => a + FISH[k].w, 0) * Math.random(); for (const k of L) if ((t -= FISH[k].w) <= 0) return k; return L[0]; }
 
 const Fishing = {
@@ -56,7 +56,7 @@ const Fishing = {
     if (visit || World.area === 'room') return null; const p = me.g.position;
     for (const q of this.ponds()) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 2.6) { const e = Math.max(d, .1); return { x: q.x + (p.x - q.x) / e * .3, z: q.z + (p.z - q.z) / e * .3, y: .1, at: 'pond' }; } }
     if (shore(p.x, p.z) < .8) return null; const base = tx === undefined ? Math.atan2(p.x, p.z) : Math.atan2(tx - p.x, tz - p.z);
-    for (const a of [0, .35, -.35, .7, -.7, 1.1, -1.1]) for (const d of [3.3, 4.2]) { const x = p.x + Math.sin(base + a) * d, z = p.z + Math.cos(base + a) * d; if (shore(x, z) > 4.5 && !(Math.abs(x) < 3 && z > 14 && z < 19.4)) return { x, z, y: -.72, at: 'sea' }; }
+    for (const a of [0, .35, -.35, .7, -.7, 1.1, -1.1]) for (const d of [3.3, 4.2]) { const x = p.x + Math.sin(base + a) * d, z = p.z + Math.cos(base + a) * d; if (shore(x, z) > 4.5 && !(Math.abs(x) < 3 && z > 14 && z < 19.4)) return { x, z, y: -.72, at: Boat.on && shore(x, z) > 9 ? 'deep' : 'sea' }; }
     return null;
   },
   start(tx, tz) {
@@ -95,7 +95,7 @@ const Fishing = {
     const size = cm >= 100 ? (cm / 100).toFixed(1) + ' m' : cm + ' cm'; toast(k === 'boot' ? 'A soggy boot. Somebody is hopping about somewhere.' : F.n + ', ' + size + '! ' + (first ? 'New in your fish log.' : best ? 'Your biggest yet.' : 'Worth ' + F.sell + ' coins.'));
   },
 };
-const fishHint = f => [f.at === 'any' ? 'Any water' : f.at === 'sea' ? 'Sea' : 'Ponds', f.se && f.se.split('').map(i => SEASONS[i]).join(' and ').replace('spring and summer and autumn', 'spring to autumn'), f.when && 'by ' + f.when, f.wx && 'in rain or snow'].filter(Boolean).join(', ');
+const fishHint = f => [f.at === 'any' ? 'Any water' : f.at === 'sea' ? 'Sea' : f.at === 'deep' ? 'Deep sea, from your boat' : 'Ponds', f.se && f.se.split('').map(i => SEASONS[i]).join(' and ').replace('spring and summer and autumn', 'spring to autumn'), f.when && 'by ' + f.when, f.wx && 'in rain or snow'].filter(Boolean).join(', ');
 function fishLog() {
   const L = own().log || {}, all = Object.keys(FISH), got = all.filter(k => L[k]); $('#flHead').textContent = 'Fish log, ' + got.length + ' of ' + all.length;
   $('#flList').innerHTML = all.map(k => { const f = FISH[k], g = L[k]; return g ? `<li><canvas width="150" height="150" data-th="@${k}"></canvas><b>${f.n}</b><span>Best ${g[1] >= 100 ? (g[1] / 100).toFixed(1) + ' m' : g[1] + ' cm'}, caught ${g[0]}</span></li>` : `<li class="un"><i>?</i><b>Not caught yet</b><span>${fishHint(f)}</span></li>`; }).join('');

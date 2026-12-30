@@ -149,3 +149,4 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 @media (max-width: 350px) { #dock { gap: 2px; padding: 5px; } #dock button { padding: 0 9px 0 4px; font-size: 15px; gap: 4px; } #dock svg { width: 27px; height: 27px; } #top .pill { padding: 0 7px; font-size: 15px; } #todBtn span { display: none; } }
 
 .plabel.royal { background: #ffd95a; color: #5a1f2c; } .plabel.royal:hover { background: #ffe58a; }
+.boating #dock { display: none; }

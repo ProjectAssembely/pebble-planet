@@ -59,6 +59,7 @@ const World = {
     // scattered grass tufts, shells and far islets
     const k = new Kit(), r = rng(21);
     for (let i = 0; i < 16; i++) { const a = r() * 6.283, q = edgeR(a) + 1.1 + r() * 1.2, x = Math.cos(a) * q, z = Math.sin(a) * q; i % 3 ? k.sph(.12, ['#ffc6b8', '#fff3e0', '#ffd98a'][i % 3], x, groundY(x, z) + .02, z, { sy: .45, n: 8 }) : k.star(.17, .06, '#ff8d6b', x, groundY(x, z) + .05, z, { rx: -1.4, rz: r() * 3 }); }
+    /* ISLETS in boat.js keeps the boat off these */
     for (const [a, d, s] of [[-2.1, 31, 1.5], [-1.15, 35, 2], [-.2, 29, 1.2]]) { const x = Math.cos(a) * d, z = Math.sin(a) * d; k.sph(1.7 * s, '#c9ad78', x, -1.1, z, { sy: .35, m: 'sand' }); k.sph(1.35 * s, '#5d8a2e', x, -.8, z, { sy: .42, m: 'grass' }); k.limb([x, -.6, z], [x + .1, 1.2 * s, z], .17 * s, .1 * s, DWOOD); k.sph(.6 * s, '#33591f', x, 1.4 * s, z, { sway: .5, kind: 3, m: 'leaf' }); k.leaves(420, '#4f8f2f', x, 1.4 * s, z, .85 * s, { size: .2 }); k.leaves(200, '#5b9a35', x + .6 * s, 1. * s, z + .4 * s, .5 * s, { size: .2 }); }
     this.yard.add(k.mesh());
     // Pip's hut: a hard-hat tent

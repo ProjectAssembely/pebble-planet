@@ -77,9 +77,10 @@ const Pets = {
   tick(dt) {
     const L = this.list(); if ((this.now += dt) > 1) { this.now = 0; this.needs(); } this.sync(); if (this.shopP) this.shopPets(dt); else if (visit?.npc === 'poppy') this.shopPets(dt);
     const m = me.g.position, night = isNight();
-    if (this.last) { const d = Math.hypot(m.x - this.last.x, m.z - this.last.z), o = this.out(); if (d > .28) { if (d < 2 && o) { this.trail.push({ x: this.last.x, z: this.last.z }); if (this.trail.length > 60) this.trail.shift(); if (World.area !== 'room') this.stride(o, d); } this.last = { x: m.x, z: m.z }; } } else this.last = { x: m.x, z: m.z };
+    if (this.last) { const d = Math.hypot(m.x - this.last.x, m.z - this.last.z), o = this.out(); if (d > .28) { if (d < 2 && o) { this.trail.push({ x: this.last.x, z: this.last.z }); if (this.trail.length > 60) this.trail.shift(); if (World.area !== 'room' && !Boat.on) this.stride(o, d); } this.last = { x: m.x, z: m.z }; } } else this.last = { x: m.x, z: m.z };
     for (const p of L) {
       const P = this.P.get(p.id); if (!P?.g.visible) { this.bubble(p, null); continue; } P.mood = this.mood(p); const q = P.g.position, dm = Math.hypot(q.x - m.x, q.z - m.z);
+      if (Boat.on && p.out) { const h = Boat.h, y = Boat.g.position; q.set(y.x + Math.sin(h) * .75, y.y + .25, y.z + Math.cos(h) * .75); P.face = h; P.speed = 0; if (P.act !== 'sit') act(P, 'sit'); animPet(P, dt); this.bubble(p, P); continue; }
       if (P.busy > 0) { P.busy -= dt; P.speed = 0; if (P.busy <= 0) { act(P, null); P.after?.(); P.after = null; } }
       else if (this.play?.id === p.id) this.fetch(P, p, dt);
       else if (p.out) {
@@ -99,7 +100,7 @@ const Pets = {
   stride(p, d) { p.walk = Math.min(100, p.walk + d / WALKM * 100); p.fun = Math.min(100, p.fun + d / WALKM * 18); if (p.walk < 75) p.done = false; if (!p.done && p.walk >= 100) { p.done = true; this.love(p, 6); const P = this.P.get(p.id); this.hearts(P, 12); this.say(P); toast('What a walk! ' + p.n + ' is happily worn out.'); save(); } },
   /* the lead between your hand and the pet's collar */
   leash() {
-    const p = this.out(), P = p && this.P.get(p.id), on = P && P.g.visible && me.g.visible && World.area !== 'room' && this.play?.id !== p.id && !Fishing.on; if (!on) { if (this.line) this.line.visible = false; return; }
+    const p = this.out(), P = p && this.P.get(p.id), on = P && P.g.visible && me.g.visible && !Boat.on && World.area !== 'room' && this.play?.id !== p.id && !Fishing.on; if (!on) { if (this.line) this.line.visible = false; return; }
     if (!this.line) { this.line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(48), 3)), new THREE.LineBasicMaterial({ color: '#c0392b' })); this.line.frustumCulled = false; } if (this.line.parent !== World[World.area]) World[World.area].add(this.line); this.line.visible = true;
     const a = me.arms[1].localToWorld(new THREE.Vector3(.05, -.27, 0)), b = P.g.localToWorld(new THREE.Vector3(0, P.kind === 'duck' ? .36 : .42, .16)), d = a.distanceTo(b), L = this.line.geometry.attributes.position; for (let i = 0; i < 16; i++) { const t = i / 15, x = mix(a.x, b.x, t), z = mix(a.z, b.z, t); L.setXYZ(i, x, mix(a.y, b.y, t) - Math.sin(t * Math.PI) * Math.max(0, .42 - d * .16) - World.bendDrop(x, z), z); } L.needsUpdate = true;
   },

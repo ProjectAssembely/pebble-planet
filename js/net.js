@@ -55,9 +55,9 @@ const Net = {
   here(peers) {
     const now = new Set(), num = (v, m) => typeof v === 'number' && isFinite(v) ? clamp(v, -m, m) : null;
     for (const p of peers) {
-      const q = p.presence || {}, x = num(q.x, 19), z = num(q.z, 19); if (p.sameTab || p.kind !== 'viewer' || x === null || z === null || this.avs.size > 12 && !this.avs.has(p.peer)) continue; now.add(p.peer); let a = this.avs.get(p.peer);
+      const q = p.presence || {}, x = num(q.x, 48), z = num(q.z, 48); if (p.sameTab || p.kind !== 'viewer' || x === null || z === null || this.avs.size > 12 && !this.avs.has(p.peer)) continue; now.add(p.peer); let a = this.avs.get(p.peer);
       if (!a) { const h = hue(p.peer), P = makePlayer(LookCode.decode(this.friends.get(p.peer)?.look) || { hair: ['#7a4a35', '#3b2f3a', '#e0a24a', '#b5533c', '#8d6bc4', '#4a8f8a'][h % 6], trim: ['#5bb8f0', '#2fb5a3', '#c58be8', '#ffb347', '#ff9ec4', '#5a78d6'][(h >> 3) % 6] }), e = document.createElement('div'); e.className = 'nametag'; document.body.append(e); a = { P, e, x, z }; this.avs.set(p.peer, a); P.g.position.set(x, 0, z); P.hop = 1; World.fx.burst(x, .4, z, ['#fff', '#ffd95a'], 14, { up: 3 }); if (!inSpace && !visit) toast(this.nameOf(p.peer) + (World.area === 'village' ? ' is in the village too!' : World.area === 'king' ? ' is at the castle too!' : ' landed on your planet!')); }
-      a.x = x; a.z = z; a.f = num(q.f, 10) ?? 0; a.a = ['room', 'yard', 'village', 'king'].includes(q.a) || typeof q.a === 'string' && q.a.startsWith('in-') && folk(q.a.slice(3)) ? q.a : 'yard'; const w = ['wave', 'hoe', 'water', 'lift', 'cast', 'fish', 'reel'].includes(q.w) ? q.w : null; if (w !== a.P.act) act(a.P, w, { hoe: 'hoe', water: 'can', cast: 'rod', fish: 'rod', reel: 'rod' }[w]);
+      a.x = x; a.z = z; a.b = q.b === 1 && q.a !== 'room'; if (a.b && !a.boat) a.P.g.add(a.boat = Boat.other()); if (a.boat) a.boat.visible = a.b; a.f = num(q.f, 10) ?? 0; a.a = ['room', 'yard', 'village', 'king'].includes(q.a) || typeof q.a === 'string' && q.a.startsWith('in-') && folk(q.a.slice(3)) ? q.a : 'yard'; const w = ['wave', 'hoe', 'water', 'lift', 'cast', 'fish', 'reel'].includes(q.w) ? q.w : null; if (w !== a.P.act) act(a.P, w, { hoe: 'hoe', water: 'can', cast: 'rod', fish: 'rod', reel: 'rod' }[w]);
     }
     for (const k of [...this.avs.keys()]) if (!now.has(k)) this.dropAv(k);
   },
@@ -67,10 +67,10 @@ const Net = {
     this.pt += dt; if (this.pt > 2.5) { this.pt = 0; this.publish(); } if (inSpace) return;
     for (const [k, a] of this.avs) {
       const P = a.P, p = P.g.position, dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz), vis = a.a === placeCode(), G = World[a.a] || World.room; P.g.visible = vis; if (P.g.parent !== G) { G.add(P.g); p.x = a.x; p.z = a.z; }
-      if (d > 4) { p.x = a.x; p.z = a.z; P.speed = 0; } else if (d > .03) { const s = Math.min(d, Math.max(4.4, d * 6) * dt); p.x += dx / d * s; p.z += dz / d * s; P.speed = d > .12 ? 4.4 : P.speed * .8; if (d > .12) P.face = Math.atan2(dx, dz); } else { P.speed = 0; P.face = a.f; }
-      p.y = G !== World.room ? groundY(p.x, p.z) : 0; animPerson(P, dt); const q = World.project(p.x, p.y + 1.75, p.z); a.e.hidden = !vis || q.x < 0 || q.x > innerWidth || q.y < 0 || q.y > innerHeight; a.e.textContent = this.nameOf(k); a.e.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`;
+      if (d > 4) { p.x = a.x; p.z = a.z; P.speed = 0; } else if (d > .03) { const s = Math.min(d, Math.max(4.4, d * 6) * dt); p.x += dx / d * s; p.z += dz / d * s; P.speed = a.b ? 0 : d > .12 ? 4.4 : P.speed * .8; if (d > .12) P.face = Math.atan2(dx, dz); } else { P.speed = 0; P.face = a.f; }
+      p.y = a.b ? -.47 + Math.sin(U.uT.value * 1.5) * .05 : G !== World.room ? groundY(p.x, p.z) : 0; animPerson(P, dt); const q = World.project(p.x, p.y + 1.75, p.z); a.e.hidden = !vis || q.x < 0 || q.x > innerWidth || q.y < 0 || q.y > innerHeight; a.e.textContent = this.nameOf(k); a.e.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`;
     }
-    this.t += dt; if (this.cur && this.t > .1 && me.g.visible) { this.t = 0; const p = me.g.position, m = { x: +p.x.toFixed(2), z: +p.z.toFixed(2), f: +me.face.toFixed(2), a: placeCode(), w: me.act }, j = JSON.stringify(m); if (j !== this.lastPos) { this.lastPos = j; this.cur.presence(m).catch(() => { }); } }
+    this.t += dt; if (this.cur && this.t > .1 && me.g.visible) { this.t = 0; const p = me.g.position, m = { x: +p.x.toFixed(2), z: +p.z.toFixed(2), f: +me.face.toFixed(2), a: placeCode(), w: me.act, ...(Boat.on ? { b: 1 } : { b: 0 }) }, j = JSON.stringify(m); if (j !== this.lastPos) { this.lastPos = j; this.cur.presence(m).catch(() => { }); } }
   },
 };
 
