@@ -152,3 +152,4 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .boating #dock { display: none; }
 #quest { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); margin-top: var(--st); max-width: calc(100% - 128px); background: var(--paper); border-radius: 22px; padding: 7px 18px; text-align: center; box-shadow: 0 4px 0 rgba(84, 64, 47, .22); display: flex; flex-direction: column; line-height: 1.25; pointer-events: none; } #quest[hidden], #quest span[hidden] { display: none; } #quest span { color: #a8452e; font-weight: 700; } .questing #toast { top: 134px; } .talking #quest { visibility: hidden; }
 #quest { width: max-content; } @media (max-width: 480px) { #quest { font-size: 15px; padding: 6px 14px; } #who { font-size: 16px; } }
+#quest small { font-size: 12px; opacity: .7; }

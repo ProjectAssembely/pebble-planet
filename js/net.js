@@ -25,7 +25,7 @@ const Net = {
   async connect() {
     try {
       const r = await window.claude?.use?.('room'); if (!r) { this.state = 'solo'; return nearbyList(); }
-      this.room = r; this.since = performance.now(); Heist.join(r); r.onPeers(c => this.lobby(c.peers), () => { this.state = 'solo'; this.room = null; this.friends.clear(); this.syncSky(); nearbyList(); });
+      this.room = r; this.since = performance.now(); Heist.join(r); Party.join(r); r.onPeers(c => this.lobby(c.peers), () => { this.state = 'solo'; this.room = null; this.friends.clear(); this.syncSky(); nearbyList(); });
       r.onConnection?.(on => { this.state = on ? 'on' : 'wait'; nearbyList(); });
     } catch { this.state = 'solo'; nearbyList(); }
   },
@@ -53,6 +53,7 @@ const Net = {
     try { const r = await this.room.join('p.' + String(peer).toLowerCase()); if (tk !== this.token) return r.leave(); this.cur = r; this.lastPos = ''; r.onPeers(c => tk === this.token && this.here(c.peers), () => { if (this.cur === r) { this.cur = null; for (const k of [...this.avs.keys()]) this.dropAv(k); } }); } catch { }
   },
   here(peers) {
+    Party.read(peers);
     const now = new Set(), num = (v, m) => typeof v === 'number' && isFinite(v) ? clamp(v, -m, m) : null;
     for (const p of peers) {
       const q = p.presence || {}, x = num(q.x, 48), z = num(q.z, 48); if (p.sameTab || p.kind !== 'viewer' || x === null || z === null || this.avs.size > 12 && !this.avs.has(p.peer)) continue; now.add(p.peer); let a = this.avs.get(p.peer);
@@ -70,13 +71,13 @@ const Net = {
       if (d > 4) { p.x = a.x; p.z = a.z; P.speed = 0; } else if (d > .03) { const s = Math.min(d, Math.max(4.4, d * 6) * dt); p.x += dx / d * s; p.z += dz / d * s; P.speed = a.b ? 0 : d > .12 ? 4.4 : P.speed * .8; if (d > .12) P.face = Math.atan2(dx, dz); } else { P.speed = 0; P.face = a.f; }
       p.y = a.b ? -.47 + Math.sin(U.uT.value * 1.5) * .05 : G !== World.room ? groundY(p.x, p.z) : 0; animPerson(P, dt); const q = World.project(p.x, p.y + 1.75, p.z); a.e.hidden = !vis || q.x < 0 || q.x > innerWidth || q.y < 0 || q.y > innerHeight; a.e.textContent = this.nameOf(k); a.e.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`;
     }
-    this.t += dt; if (this.cur && this.t > .1 && me.g.visible) { this.t = 0; const p = me.g.position, m = { x: +p.x.toFixed(2), z: +p.z.toFixed(2), f: +me.face.toFixed(2), a: placeCode(), w: me.act, ...(Boat.on ? { b: 1 } : { b: 0 }) }, j = JSON.stringify(m); if (j !== this.lastPos) { this.lastPos = j; this.cur.presence(m).catch(() => { }); } }
+    this.t += dt; if (this.cur && this.t > .1 && me.g.visible) { this.t = 0; const p = me.g.position, m = { x: +p.x.toFixed(2), z: +p.z.toFixed(2), f: +me.face.toFixed(2), a: placeCode(), w: me.act, ...(Boat.on ? { b: 1 } : { b: 0 }), ...Party.out() }, j = JSON.stringify(m); if (j !== this.lastPos) { this.lastPos = j; this.cur.presence(m).catch(() => { }); } }
   },
 };
 
 /* where I am, for others: yard, room, village, or inside a villager's home */
 const placeCode = () => visit?.npc ? 'in-' + visit.npc : World.area;
-const spot = () => World.area === 'quest' ? 'quest-' + Quest.id : abroad() || (visit ? visit.peer : Net.me);
+const spot = () => World.area === 'quest' ? Party.spot() : abroad() || (visit ? visit.peer : Net.me);
 
 /* the panel in space that lists who is around */
 function nearbyList() {

@@ -407,7 +407,7 @@ function setLevel(n) { Gfx.level = n; const sh = World.sun.shadow; sh.mapSize.se
 let last = 0, slow = 0, saveT = 0;
 function hourNow() { if (S.tod === 'day') return 12; if (S.tod === 'dawn') return 6.7; if (S.tod === 'dusk') return 17.3; if (S.tod === 'night') return 23; if (S.tod === 'flow') { const f = Date.now() / 960000 % 1; return f < .74 ? 5.6 + f / .74 * 13.6 : (19.2 + (f - .74) / .26 * 10.4) % 24; } /* a whole day every 16 minutes */ const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
 function tick(dt, now) {
-  U.uT.value += dt; Net.tick(dt); Heist.tick(dt); Police.tick(dt); talkUpdate(dt); Thumbs.step();
+  U.uT.value += dt; Net.tick(dt); Party.tick(dt); Heist.tick(dt); Police.tick(dt); talkUpdate(dt); Thumbs.step();
   if (inSpace) { Sky.tick(dt); Store.push(now); if (!$('#ask').hidden) for (const k in keys) keys[k] = false; const x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), y = (keys.q ? 1 : 0) - (keys.z ? 1 : 0), th = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0); if (!busy && Space.update(dt, { x, y, thrust: th })) land(); document.body.classList.toggle('diving', Space.dive > 0); return; }
   growPlots(Date.now()); meUpdate(dt); pipUpdate(dt, now); animPerson(me, dt); animPerson(pip, dt); Village.tick(dt); Boat.tick(dt); Quest.tick(dt); Fishing.tick(dt); Pets.tick(dt);
   for (const k in Village.boats) { const b = Village.boats[k]; if (sailing?.b !== b) { b.position.y = -.62 + Math.sin(U.uT.value * 1.4) * .04; b.rotation.z = Math.sin(U.uT.value * 1.1) * .035; } }
